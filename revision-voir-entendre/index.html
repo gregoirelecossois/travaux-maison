@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="robots" content="noindex, nofollow">
+<title>Réviser : voir et entendre</title>
+<!-- Travail « revision-voir-entendre » — Sciences 4e, RÉVISION FACULTATIVE
+     (`facultatif: true` dans catalogue.js : à part chez l'élève, ne compte pas dans « À faire »).
+
+     Séquence 1 « Voir et entendre », séances 1 à 11, leçons 1 à 6 (fiche de révision du
+     17/11/2026). Les missions suivent les 5 compétences de l'évaluation de la séquence,
+     dans son ordre, sans en reprendre les réponses (autres nombres, autres situations) :
+       1. Comment je vois          → ex. 1 et 2  (l'œil, source primaire / objet diffusant)
+       2. Rayons et ombres         → ex. 3 et 4  (faisceau sortant d'une boîte, ombres)
+       3. Le son voyage            → ex. 5 et 6  (vibration, milieux, document « cloche à vide »)
+       4. L'orage et le graphique  → ex. 7 et 8  (340 × secondes, lire le graphique dans les 2 sens)
+       5. Fréquences et décibels   → ex. 9 et 10 (lire l'échelle des fréquences et celle des dB)
+     « Relire mes 6 leçons » : les leçons au propre des séances 1, 3, 5, 7, 9 et 11, raccourcies.
+
+     Visuels : img/ = illustrations faites pour la séquence (dossier illustrations/ :
+     chaîne du son, vitesse du son selon le milieu, ombre, éclipse, chauve-souris) et l'œil
+     de lumiere-1. Redessinés ici en SVG pour le téléphone : l'œil muet, le faisceau de la
+     boîte, l'ombre muette, le graphique de l'orage, l'échelle des fréquences et celle
+     des décibels (d'après les documents de l'évaluation et de la séance 11). -->
+<link rel="stylesheet" href="../commun/maison.css">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  /* Les schémas manipulables : des boutons posés sur un SVG, placés en % */
+  .plan{position:relative;background:#fff;border-radius:16px;overflow:hidden}
+  .plan svg{display:block;width:100%;height:auto}
+  .pt{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:999px;border:3px solid #2b3448;
+      background:#fff;color:#2b3448;font-family:var(--titre);font-weight:600;font-size:1.05rem;padding:0;display:grid;place-items:center}
+  .pt.choisi{background:var(--soleil);border-color:#a8740a;color:#000}
+  .pt.ok{background:var(--ok);border-color:#0d5a22;color:#06220f}
+  .pt.ko{background:var(--ko);border-color:#7a1414;color:#2a0000}
+  .pt:disabled{opacity:1}
+  .guide{stroke:#e65100;stroke-width:2.5;stroke-dasharray:6 4;fill:none;animation:trace 1.2s ease-out both}
+  @keyframes trace{from{opacity:0}to{opacity:1}}
+  .aide-graph{color:var(--doux);font-weight:700;font-size:.95rem;line-height:1.4}
+</style>
+</head>
+<body>
+<main class="ecran" id="ecran"></main>
+
+<script src="../config.js"></script>
+<script src="../commun/maison.js"></script>
+<script src="../commun/jeux.js"></script>
+<script>
+'use strict';
+
+/* ================================================================== les schémas */
+
+var FLECHE = '<defs><marker id="fl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+  '<path d="M0 0L10 5L0 10z" fill="#d32f2f"/></marker></defs>';
+
+/* L'œil à légender (le même que lumiere-1) : rayons du haut de la flamme et du bas de
+   la bougie, croisés dans la pupille, image à l'envers sur la rétine. */
+var OEIL_MUET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 250"><rect width="340" height="250" fill="#fff"/>' +
+  '<rect x="22" y="122" width="16" height="24" fill="#fff8e6" stroke="#333" stroke-width="1.5"/>' +
+  '<ellipse cx="30" cy="114" rx="6" ry="9" fill="#ffb300" stroke="#d35400" stroke-width="1.5"/>' +
+  '<circle cx="244" cy="125" r="90" fill="none" stroke="#2b2b2b" stroke-width="3"/>' +
+  '<path d="M277.7 41.6A90 90 0 0 1 277.7 208.4" fill="none" stroke="#c62828" stroke-width="8" stroke-linecap="round"/>' +
+  '<path d="M153 78V114M153 136V172" stroke="#2b2b2b" stroke-width="4"/>' +
+  '<ellipse cx="164" cy="125" rx="6" ry="17" fill="#dbe9f7" stroke="#2b2b2b" stroke-width="1.5"/>' +
+  '<path d="M30 104L329.5 153.1" stroke="#e65100" stroke-width="2.5"/>' +
+  '<path d="M30 146L329.5 96.9" stroke="#1565c0" stroke-width="2.5"/><path d="M88 113.5l-9-4v8z" fill="#e65100"/>' +
+  '<path d="M88 136.5l-9-4v8z" fill="#1565c0"/>' +
+  '<rect x="308.5" y="96.9" width="12" height="47.3" fill="#fff8e6" stroke="#333" stroke-width="1.5"/>' +
+  '<ellipse cx="314.5" cy="149.1" rx="4" ry="6" fill="#ffb300" stroke="#d35400" stroke-width="1"/></svg>';
+
+/* Le chemin de la lumière, leçon 2 : Soleil → Lune → arbre → œil. */
+var TRAJET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 160">' + FLECHE + '<rect width="340" height="160" fill="#fff"/>' +
+  '<circle cx="46" cy="40" r="22" fill="#ffd34d" stroke="#c98a00" stroke-width="2"/>' +
+  '<circle cx="150" cy="34" r="14" fill="#e8e8e8" stroke="#777" stroke-width="2"/>' +
+  '<rect x="236" y="104" width="8" height="28" fill="#8a5a2b"/><circle cx="240" cy="96" r="20" fill="#4caf50"/>' +
+  '<ellipse cx="314" cy="62" rx="16" ry="9" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="310" cy="62" r="5" fill="#5a3d2e"/>' +
+  '<g stroke="#d32f2f" stroke-width="2.5" marker-end="url(#fl)"><path d="M70 38L132 35"/><path d="M160 46L222 84"/><path d="M262 88L298 68"/></g>' +
+  '<g font-family="Nunito,sans-serif" font-size="13" font-weight="700" fill="#333" text-anchor="middle">' +
+  '<text x="46" y="80">Soleil</text><text x="46" y="95" font-size="10" fill="#c98a00">source primaire</text>' +
+  '<text x="150" y="64">Lune</text><text x="150" y="78" font-size="10" fill="#555">objet diffusant</text>' +
+  '<text x="240" y="150">arbre</text><text x="314" y="90">œil</text></g></svg>';
+
+/* La boîte percée, une source dedans, des points dehors (évaluation ex. 3, autre figure).
+   b = { S:{x,y}, y1, y2 (bords de l'ouverture, en x = 118), points:[{n,x,y}] } */
+var MUR = 118, BORD = 340;
+function hauteurs(b, x){
+  var k = (x - b.S.x) / (MUR - b.S.x);
+  return [b.S.y + (b.y1 - b.S.y) * k, b.S.y + (b.y2 - b.S.y) * k];
+}
+function eclaire(b, p){ var h = hauteurs(b, p.x); return p.x > MUR && p.y >= h[0] && p.y <= h[1]; }
+function boite(b, montrer){
+  var h = hauteurs(b, BORD), s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220">' + FLECHE + '<rect width="340" height="220" fill="#fff"/>';
+  if(montrer){
+    s += '<polygon points="' + b.S.x + ',' + b.S.y + ' ' + BORD + ',' + h[0] + ' ' + BORD + ',' + h[1] + '" fill="#fff3a6"/>' +
+      '<g stroke="#d32f2f" stroke-width="2.5"><line x1="' + b.S.x + '" y1="' + b.S.y + '" x2="' + BORD + '" y2="' + h[0] + '"/>' +
+      '<line x1="' + b.S.x + '" y1="' + b.S.y + '" x2="' + BORD + '" y2="' + h[1] + '"/></g>' +
+      '<g stroke="#d32f2f" stroke-width="2.5" marker-end="url(#fl)">' +
+      [0, 1].map(function(i){ var y = i ? b.y2 : b.y1, mx = (b.S.x + MUR) / 2 + 60, my = b.S.y + (y - b.S.y) * (mx - b.S.x) / (MUR - b.S.x);
+        return '<line x1="' + (mx - 8) + '" y1="' + (my - (y - b.S.y) * 8 / (MUR - b.S.x)) + '" x2="' + mx + '" y2="' + my + '"/>'; }).join('') + '</g>';
+  }
+  s += '<rect x="8" y="20" width="110" height="180" fill="none" stroke="#2b2b2b" stroke-width="3"/>' +
+    '<rect x="114" y="18" width="9" height="' + (b.y1 - 18) + '" fill="#2b2b2b"/><rect x="114" y="' + b.y2 + '" width="9" height="' + (202 - b.y2) + '" fill="#2b2b2b"/>' +
+    '<line x1="118" y1="' + b.y1 + '" x2="118" y2="' + b.y2 + '" stroke="#fff" stroke-width="9"/>' +
+    '<circle cx="' + b.S.x + '" cy="' + b.S.y + '" r="9" fill="#ffd34d" stroke="#333" stroke-width="2"/>' +
+    '<text x="' + b.S.x + '" y="' + (b.S.y + 26) + '" font-family="Nunito,sans-serif" font-size="14" font-weight="800" text-anchor="middle" fill="#333">S</text>';
+  return s + '</svg>';
+}
+var BOITES = [
+  { S: { x: 40, y: 110 }, y1: 95, y2: 125, points: [
+    { n: 'A', x: 190, y: 45 }, { n: 'B', x: 200, y: 100 }, { n: 'C', x: 270, y: 178 },
+    { n: 'D', x: 250, y: 125 }, { n: 'E', x: 305, y: 85 }, { n: 'F', x: 160, y: 152 }] },
+  { S: { x: 30, y: 140 }, y1: 95, y2: 120, points: [
+    { n: 'A', x: 205, y: 75 }, { n: 'B', x: 262, y: 52 }, { n: 'C', x: 222, y: 150 },
+    { n: 'D', x: 300, y: 125 }, { n: 'E', x: 168, y: 22 }, { n: 'F', x: 160, y: 94 }] }
+];
+
+/* Jeu : quels points sont éclairés ? On touche les points, on vérifie, le faisceau
+   apparaît. Un point par figure juste du premier coup. */
+var FAISCEAU = { type: 'perso', max: 2, rendre: function(zone, fin, o){
+  var n = 0, pts = 0;
+  function figure(){
+    var b = BOITES[n], choix = {};
+    zone.innerHTML = '<p class="consigne">💡 La lampe S est dans une boîte percée. Touche <b>tous</b> les points éclairés. <span class="compte">' + (n + 1) + ' / ' + BOITES.length + '</span></p>' +
+      '<div class="plan">' + boite(b, false) + b.points.map(function(p){
+        return '<button type="button" class="pt" data-robot data-p="' + p.n + '" style="left:' + (p.x / 3.4) + '%;top:' + (p.y / 2.2) + '%">' + p.n + '</button>';
+      }).join('') + '</div>' +
+      '<p class="aide-graph">Aide : la lumière va <b>en ligne droite</b>. Imagine les deux rayons qui partent de S et frôlent les bords du trou.</p>' +
+      '<button type="button" class="btn primaire geant valider" data-robot>Vérifier</button>';
+    o.$$('.pt', zone).forEach(function(bt){
+      bt.addEventListener('click', function(){ o.son.clic(); var k = bt.getAttribute('data-p'); choix[k] = !choix[k]; bt.classList.toggle('choisi', !!choix[k]); });
+    });
+    o.$('.valider', zone).addEventListener('click', function(){
+      var bons = b.points.filter(function(p){ return eclaire(b, p); }).map(function(p){ return p.n; });
+      var juste = b.points.every(function(p){ return !!choix[p.n] === eclaire(b, p); });
+      o.$('.plan svg', zone).outerHTML = boite(b, true);
+      o.$$('.pt', zone).forEach(function(bt){
+        var p = bt.getAttribute('data-p'), e = bons.indexOf(p) >= 0;
+        bt.disabled = true; bt.classList.remove('choisi');
+        if(e) bt.classList.add(choix[p] ? 'ok' : 'ko'); else if(choix[p]) bt.classList.add('ko');
+      });
+      o.$('.valider', zone).remove();
+      o.compter(juste); if(juste){ pts++; o.son.bon(); } else o.son.faux();
+      setTimeout(function(){
+        o.feuille(juste, juste ? 'Exact : ' + bons.join(', ') + ' !' : 'Les points éclairés : ' + bons.join(', '),
+          'Les deux rayons partent de S et passent par les **bords du trou**. Entre eux : le **faisceau**. Seuls les points **dans le faisceau** sont éclairés.',
+          function(){ n++; if(n < BOITES.length) figure(); else fin(pts); });
+      }, 700);
+    });
+  }
+  figure();
+} };
+
+/* L'ombre muette, à légender (fiche de révision « L'ombre à la règle »). */
+var OMBRE_MUET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220"><rect width="340" height="220" fill="#fff"/>' +
+  '<polygon points="156,75 316,33.2 316,186.8 156,145" fill="#d6d6d6"/>' +
+  '<g stroke="#f5a623" stroke-width="2.5"><line x1="22" y1="110" x2="316" y2="33.2"/><line x1="22" y1="110" x2="316" y2="186.8"/></g>' +
+  '<rect x="134" y="75" width="22" height="70" fill="#444" stroke="#222" stroke-width="1.5"/><rect x="134" y="75" width="6" height="70" fill="#ffe066"/>' +
+  '<rect x="316" y="10" width="12" height="200" fill="#fff" stroke="#222" stroke-width="2"/><rect x="316" y="33.2" width="12" height="153.6" fill="#444"/>' +
+  '<circle cx="22" cy="110" r="9" fill="#ffd34d" stroke="#333" stroke-width="2"/></svg>';
+
+/* Le graphique de l'orage (évaluation ex. 8, fiche de révision « Je lis un graphique »).
+   x : 0 à 10 s ; y : 0 à 3 500 m. */
+function gx(t){ return 52 + 27.5 * t; }
+function gy(d){ return 232 - d * 0.06; }
+function graphique(guide){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 272"><rect width="340" height="272" fill="#fff"/><g stroke="#ccc" stroke-width="1">';
+  for(var t = 0; t <= 10; t++) s += '<line x1="' + gx(t) + '" y1="' + gy(0) + '" x2="' + gx(t) + '" y2="' + gy(3500) + '"/>';
+  for(var d = 0; d <= 3500; d += 500) s += '<line x1="' + gx(0) + '" y1="' + gy(d) + '" x2="' + gx(10) + '" y2="' + gy(d) + '"/>';
+  s += '</g><g stroke="#222" stroke-width="1.5"><line x1="' + gx(0) + '" y1="' + gy(0) + '" x2="' + gx(10.4) + '" y2="' + gy(0) + '"/><line x1="' + gx(0) + '" y1="' + gy(0) + '" x2="' + gx(0) + '" y2="' + gy(3650) + '"/></g>' +
+    '<g font-family="Nunito,sans-serif" font-size="11" font-weight="700" fill="#333">';
+  for(t = 0; t <= 10; t++) s += '<text x="' + gx(t) + '" y="' + (gy(0) + 15) + '" text-anchor="middle">' + t + '</text>';
+  for(d = 0; d <= 3500; d += 500) s += '<text x="' + (gx(0) - 5) + '" y="' + (gy(d) + 4) + '" text-anchor="end">' + (d >= 1000 ? String(d).replace(/(\d)(\d{3})$/, '$1 $2') : d) + '</text>';
+  s += '<text x="' + gx(5) + '" y="267" text-anchor="middle">durée entre l’éclair et le tonnerre (s)</text>' +
+    '<text transform="translate(11 ' + gy(1750) + ') rotate(-90)" text-anchor="middle">distance de l’orage (m)</text></g>';
+  if(guide){
+    var x = gx(guide.t), y = gy(340 * guide.t);
+    s += guide.sens === 's'
+      ? '<path class="guide" d="M' + x + ' ' + gy(0) + 'V' + y + 'H' + gx(0) + '"/>'
+      : '<path class="guide" d="M' + gx(0) + ' ' + y + 'H' + x + 'V' + gy(0) + '"/>';
+  }
+  s += '<line x1="' + gx(0) + '" y1="' + gy(0) + '" x2="' + gx(10) + '" y2="' + gy(3400) + '" stroke="#1d6fd6" stroke-width="3"/><g fill="#1d6fd6">';
+  for(t = 0; t <= 10; t++) s += '<circle cx="' + gx(t) + '" cy="' + gy(340 * t) + '" r="3.5"/>';
+  if(guide) s += '<circle cx="' + gx(guide.t) + '" cy="' + gy(340 * guide.t) + '" r="6" fill="#e65100"/>';
+  return s + '</g></svg>';
+}
+
+/* Jeu : lire le graphique dans les deux sens. Les questions 1 et 3 montrent le chemin
+   (en orange) avant de répondre ; les questions 2 et 4, seulement après. */
+var LECTURES = [
+  { sens: 's', t: 3, aide: true, q: 'Pour **3 secondes**, l’orage est à environ…', choix: ['1 000 m', '3 000 m', '1 500 m'],
+    pourquoi: 'Je pars de **3** en bas ↑, je monte jusqu’à la droite bleue, puis je vais à gauche ← : environ **1 000 m**.' },
+  { sens: 's', t: 8, q: 'Pour **8 secondes**, l’orage est à environ…', choix: ['2 700 m', '2 000 m', '8 000 m'],
+    pourquoi: 'Je pars de **8** en bas ↑, je monte jusqu’à la droite, puis je vais à gauche ← : entre 2 500 et 3 000, environ **2 700 m**.' },
+  { sens: 'm', t: 2000 / 340, aide: true, q: 'L’orage est à environ **2 000 m**. On a compté…', choix: ['6 secondes', '2 secondes', '5 secondes'],
+    pourquoi: 'Je pars de **2 000** à gauche →, je vais jusqu’à la droite bleue, puis je descends ↓ : environ **6 secondes**.' },
+  { sens: 'm', t: 10, q: 'L’orage est à environ **3 400 m**. On a compté…', choix: ['10 secondes', '34 secondes', '9 secondes'],
+    pourquoi: 'Je pars de **3 400** à gauche →, je vais jusqu’à la droite, puis je descends ↓ : **10 secondes**.' }
+];
+var LIRE_GRAPHIQUE = { type: 'perso', max: LECTURES.length, rendre: function(zone, fin, o){
+  var n = 0, pts = 0;
+  function question(){
+    var L = LECTURES[n], ordre = o.melanger([0, 1, 2]);
+    zone.innerHTML = '<p class="consigne">📈 Je lis le graphique <span class="compte">' + (n + 1) + ' / ' + LECTURES.length + '</span></p>' +
+      '<div class="plan">' + graphique(L.aide ? L : null) + '</div>' +
+      (L.aide ? '<p class="aide-graph">' + (L.sens === 's'
+        ? 'Je connais les <b>secondes</b> : je pars du bas ↑, je monte jusqu’à la droite bleue, puis je vais à gauche ← et je lis la distance.'
+        : 'Je connais la <b>distance</b> : je pars de la gauche →, je vais jusqu’à la droite bleue, puis je descends ↓ et je lis les secondes.') + '</p>' : '') +
+      '<h2 class="question">' + o.fmt(L.q) + o.voix(L.q) + '</h2>' +
+      '<div class="choix">' + ordre.map(function(k){ return '<button type="button" class="btn rep" data-k="' + k + '"><span>' + o.esc(L.choix[k]) + '</span></button>'; }).join('') + '</div>';
+    o.$$('.rep', zone).forEach(function(b){
+      b.addEventListener('click', function(){
+        var juste = b.getAttribute('data-k') === '0';
+        o.$$('.rep', zone).forEach(function(x){ x.disabled = true; });
+        b.classList.add(juste ? 'bon' : 'faux'); o.$('.rep[data-k="0"]', zone).classList.add('bon');
+        o.$('.plan', zone).innerHTML = graphique(L);
+        o.compter(juste); if(juste){ pts++; o.son.bon(); } else { o.son.faux(); o.secouer(b); }
+        setTimeout(function(){
+          o.feuille(juste, juste ? o.choisir(['Bien lu !', 'Exact !', 'Bravo !']) : 'La bonne réponse : ' + L.choix[0], L.pourquoi,
+            function(){ n++; if(n < LECTURES.length) question(); else fin(pts); });
+        }, 600);
+      });
+    });
+  }
+  question();
+} };
+
+/* L'échelle des fréquences (évaluation ex. 9, leçon 6), sur une échelle « × 10 ». */
+function fx(f){ return 14 + 316 * Math.log10(f) / Math.log10(300000); }
+var FREQ = (function(){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 236"><rect width="340" height="236" fill="#fff"/>' +
+    '<rect x="14" y="4" width="' + (fx(20) - 14) + '" height="186" fill="#e6dbf8"/>' +
+    '<rect x="' + fx(20) + '" y="4" width="' + (fx(20000) - fx(20)) + '" height="186" fill="#d5f0d9"/>' +
+    '<rect x="' + fx(20000) + '" y="4" width="' + (330 - fx(20000)) + '" height="186" fill="#d3e5fb"/>' +
+    '<g font-family="Nunito,sans-serif" font-weight="800" text-anchor="middle" font-size="9.5">' +
+    '<text x="' + ((14 + fx(20)) / 2) + '" y="18" fill="#5b2bb0">INFRASONS</text>' +
+    '<text x="' + ((fx(20) + fx(20000)) / 2) + '" y="18" fill="#1b6b2a">SONS AUDIBLES (nous)</text>' +
+    '<text x="' + ((fx(20000) + 330) / 2) + '" y="18" fill="#1351a8">ULTRASONS</text></g>' +
+    '<g stroke="#222" stroke-width="1.5" stroke-dasharray="5 3"><line x1="' + fx(20) + '" y1="4" x2="' + fx(20) + '" y2="196"/><line x1="' + fx(20000) + '" y1="4" x2="' + fx(20000) + '" y2="196"/></g>';
+  [['🐘 éléphant', 5, 12000], ['🧍 être humain', 20, 20000], ['🐕 chien', 60, 45000], ['🦇 chauve-souris', 2000, 110000], ['🐬 dauphin', 150, 150000]].forEach(function(a, i){
+    var y = 46 + i * 31;
+    s += '<text x="' + Math.max(16, Math.min(fx(a[1]), 240)) + '" y="' + (y - 7) + '" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="#333">' + a[0] + '</text>' +
+      '<line x1="' + fx(a[1]) + '" y1="' + y + '" x2="' + fx(a[2]) + '" y2="' + y + '" stroke="#37474f" stroke-width="7" stroke-linecap="round"/>';
+  });
+  s += '<line x1="14" y1="196" x2="330" y2="196" stroke="#222" stroke-width="1.5"/><g font-family="Nunito,sans-serif" font-size="9" font-weight="700" fill="#333" text-anchor="middle">';
+  [[1, '1'], [10, '10'], [100, '100'], [1000, '1 000'], [10000, '10 000'], [100000, '100 000']].forEach(function(t){
+    s += '<line x1="' + fx(t[0]) + '" y1="196" x2="' + fx(t[0]) + '" y2="200" stroke="#222"/><text x="' + fx(t[0]) + '" y="209">' + t[1] + '</text>';
+  });
+  return s + '<text x="' + fx(20) + '" y="221" font-weight="800">20 Hz</text><text x="' + fx(20000) + '" y="221" font-weight="800">20 000 Hz</text>' +
+    '<text x="175" y="233">fréquence (Hz)</text></g></svg>';
+})();
+
+/* L'échelle des décibels (évaluation ex. 10, séance 11). */
+function dy(d){ return 280 - 260 * d / 140; }
+var DB = (function(){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 292"><rect width="340" height="292" fill="#fff"/>' +
+    '<rect x="20" y="' + dy(140) + '" width="40" height="' + (dy(120) - dy(140)) + '" fill="#f6b3ad"/>' +
+    '<rect x="20" y="' + dy(120) + '" width="40" height="' + (dy(85) - dy(120)) + '" fill="#fbd29a"/>' +
+    '<rect x="20" y="' + dy(85) + '" width="40" height="' + (dy(0) - dy(85)) + '" fill="#b9e3bf"/>' +
+    '<rect x="20" y="' + dy(140) + '" width="40" height="260" fill="none" stroke="#333" stroke-width="1.5"/>' +
+    '<g font-family="Nunito,sans-serif" font-weight="800" font-size="11" text-anchor="middle">' +
+    '<text x="40" y="' + ((dy(140) + dy(120)) / 2 + 3) + '" font-size="7.5" fill="#b71c1c">DOULEUR</text>' +
+    '<text transform="translate(44 ' + ((dy(120) + dy(85)) / 2) + ') rotate(-90)" fill="#e65100">DANGER</text>' +
+    '<text transform="translate(44 ' + ((dy(85) + dy(0)) / 2) + ') rotate(-90)" fill="#1b6b2a">sans danger</text></g>' +
+    '<g font-family="Nunito,sans-serif" font-size="11" font-weight="700" fill="#333">';
+  for(var d = 0; d <= 140; d += 20) s += '<line x1="60" y1="' + dy(d) + '" x2="66" y2="' + dy(d) + '" stroke="#333"/><text x="70" y="' + (dy(d) + 4) + '">' + d + ' dB</text>';
+  [['avion au décollage', 130], ['concert', 110], ['baladeur à fond', 100], ['cantine, rue animée', 80], ['conversation', 60], ['bibliothèque', 40], ['feuilles dans le vent', 20]].forEach(function(a){
+    s += '<line x1="122" y1="' + dy(a[1]) + '" x2="146" y2="' + dy(a[1]) + '" stroke="#999"/><text x="150" y="' + (dy(a[1]) + 4) + '">' + a[0] + '</text>';
+  });
+  return s + '</g><g stroke-dasharray="6 4" stroke-width="1.8"><line x1="14" y1="' + dy(120) + '" x2="336" y2="' + dy(120) + '" stroke="#c62828"/>' +
+    '<line x1="14" y1="' + dy(85) + '" x2="336" y2="' + dy(85) + '" stroke="#e65100"/></g>' +
+    '<g font-family="Nunito,sans-serif" font-size="11" font-weight="800" text-anchor="end"><text x="336" y="' + (dy(120) - 4) + '" fill="#c62828">seuil de douleur : 120 dB</text>' +
+    '<text x="336" y="' + (dy(85) - 4) + '" fill="#e65100">seuil de danger : 85 dB</text></g></svg>';
+})();
+
+var SOURCE = '#ffb020', DIFFUSANT = '#9fb3c8';
+var INFRA = '#a78bfa', AUDIBLE = '#5fd47a', ULTRA = '#60a5fa';
+
+/* ================================================================== la page */
+
+Jeux.lancer({
+  devoir: 'revision-voir-entendre',
+  titre: 'Réviser : voir et entendre',
+  ic: '🎯',
+  duree: '20 min',
+  facultatif: true,
+
+  /* ---------------------------------------------------------- les 6 leçons à relire */
+  lecons: [
+    { titre: 'Leçon 1 – Comment on voit', ic: '👁️', blocs: [
+      { texte: 'L’œil marche un peu comme le **sténopé** : la **pupille** joue le rôle du trou.' },
+      { texte: 'Pour voir un objet, sa **lumière** doit **entrer dans l’œil**. Rien ne sort de l’œil.\nL’image se forme **à l’envers** sur la **rétine**, au fond de l’œil.',
+        visuel: { img: 'img/oeil.webp', alt: 'La lumière de la bougie entre par la pupille ; l’image est à l’envers sur la rétine', clair: true } },
+      { texte: 'La rétine change la lumière en **message électrique**. Le **nerf optique** l’envoie au **cerveau**.\nLe cerveau remet l’image **à l’endroit** : c’est le **cerveau** qui voit !' }
+    ] },
+    { titre: 'Leçon 2 – Sources de lumière et propagation', ic: '☀️', blocs: [
+      { texte: 'Dans le **noir total**, on ne voit rien.\nUne **source primaire** PRODUIT sa lumière : le Soleil, les étoiles, une lampe, un laser, une flamme.\nUn **objet diffusant** RENVOIE la lumière qu’il reçoit : la Lune, un livre, un mur. On le voit seulement s’il est **éclairé**.' },
+      { texte: 'Pour voir un objet, sa lumière doit arriver **jusqu’à l’œil**, sans obstacle opaque.',
+        visuel: { svg: TRAJET, alt: 'Le Soleil éclaire la Lune, la Lune éclaire l’arbre, l’arbre renvoie la lumière vers l’œil', clair: true } },
+      { texte: 'La lumière va **en ligne droite** : sa propagation est **rectiligne**.\nOn dessine un **rayon** : un trait droit, à la règle, avec une **flèche** de la source vers l’objet.' }
+    ] },
+    { titre: 'Leçon 3 – Rayons, faisceaux, milieux', ic: '🔦', blocs: [
+      { texte: 'Un **rayon** : un trait droit qui montre le trajet de la lumière.\nUn **faisceau** : un ensemble de rayons, limité par **deux rayons**.',
+        visuel: { svg: boite(BOITES[0], true), alt: 'Une lampe dans une boîte percée : le faisceau sort par le trou, entre deux rayons', clair: true } },
+      { texte: 'Les rayons et les faisceaux sont **invisibles**… sauf s’ils rencontrent de la **poussière**, du **brouillard** ou de la fumée.' },
+      { texte: 'Dans un milieu **homogène** (l’air), la lumière va tout droit.\nDans un milieu **hétérogène** (air et eau), elle peut être **déviée**.\nLa lumière va très vite : **300 000 km par seconde**.' }
+    ] },
+    { titre: 'Leçon 4 – Ombres et éclipses', ic: '🌘', blocs: [
+      { texte: '**Opaque** : la lumière ne passe pas.\n**Translucide** : elle passe, mais on ne voit pas net.\n**Transparent** : elle passe, on voit net.' },
+      { texte: 'Pour une ombre, il faut une **source**, un objet **opaque** et un **support** (écran, sol).\n**Ombre propre** : la partie de l’objet qui n’est pas éclairée.\n**Ombre portée** : la zone sombre sur l’écran.\n**Cône d’ombre** : l’espace sans lumière derrière l’objet.',
+        visuel: { img: 'img/ombre.webp', alt: 'Source, objet opaque, ombre propre, cône d’ombre, ombre portée sur l’écran', clair: true } },
+      { texte: 'Source **proche** de l’objet : ombre portée **plus grande**.\nSource **basse** : ombre **plus longue**.' },
+      { texte: '**Éclipse de Soleil** : la **Lune** passe entre le Soleil et la Terre. Là où la Terre est dans le cône d’ombre de la Lune, on ne voit plus le Soleil.',
+        visuel: { img: 'img/eclipse.webp', alt: 'Éclipse de Soleil : la Lune entre le Soleil et la Terre', clair: true } }
+    ] },
+    { titre: 'Leçon 5 – Le son : une vibration qui se propage', ic: '🥁', blocs: [
+      { texte: 'Un son est produit par un objet qui **vibre**.\nLa vibration passe de proche en proche jusqu’à l’oreille : **source → milieu → récepteur**.',
+        visuel: { img: 'img/chaine-son.webp', alt: 'La chaîne du son : la source vibre, le milieu transmet, l’oreille reçoit', clair: true } },
+      { texte: 'Le son a besoin d’un **milieu matériel** : un solide, un liquide (l’eau) ou un gaz (l’air).\nIl ne se propage **pas dans le vide**.\nDans l’air, il va à **340 m par seconde** ; plus vite dans l’eau et dans les solides.',
+        visuel: { img: 'img/son-milieux.webp', alt: 'Dans le vide, pas de son. Vitesse du son : air 340 m/s, eau 1 500 m/s, acier 5 000 m/s', clair: true } },
+      { texte: 'La lumière va **beaucoup plus vite** : on voit l’éclair **avant** d’entendre le tonnerre.\n**Distance de l’orage = 340 m × nombre de secondes** (environ 1 km toutes les 3 secondes).' }
+    ] },
+    { titre: 'Leçon 6 – Entendre : fréquence et niveau sonore', ic: '👂', blocs: [
+      { texte: 'La **fréquence** : le nombre de vibrations par seconde. Elle se mesure en **hertz (Hz)**.\nPetite fréquence : son **grave**. Grande fréquence : son **aigu**.' },
+      { texte: 'Le son fait vibrer le **tympan** ; les **osselets** amplifient ; la **cochlée** fait un message nerveux ; le **nerf auditif** l’envoie au cerveau.' },
+      { texte: 'Nous entendons de **20 Hz à 20 000 Hz**.\nEn dessous : les **infrasons** (éléphants, séismes). Au-dessus : les **ultrasons** (chauves-souris, dauphins, échographie).',
+        visuel: { svg: FREQ, alt: 'Échelle des fréquences : infrasons, sons audibles, ultrasons, et ce qu’entendent les animaux', clair: true } },
+      { texte: 'La chauve-souris crie des ultrasons et écoute leur **écho**.', visuel: { img: 'img/chauve-souris.webp', alt: 'La chauve-souris envoie des ultrasons, l’écho revient de l’insecte', clair: true } },
+      { texte: 'Le **niveau sonore** se mesure en **décibels (dB)** avec un sonomètre.\nAu-delà de **85 dB** : **danger**. Vers **120 dB** : douleur. Les cellules de l’oreille abîmées **ne repoussent pas**.',
+        visuel: { svg: DB, alt: 'Échelle des décibels : sans danger, danger au-delà de 85 dB, douleur à 120 dB', clair: true } },
+      { texte: 'Je protège mes oreilles : je **baisse le volume**, je **limite la durée**, je fais des **pauses**, je m’**éloigne des enceintes**, je porte des **bouchons d’oreille**.' }
+    ] }
+  ],
+
+  missions: [
+
+    /* ---------------------------------------------------------------- 1 : ex. 1 et 2 */
+    { nom: 'Comment je vois', ic: '👁️', accroche: 'L’œil, le cerveau, les sources de lumière.',
+      lecon: [
+        { titre: 'L’image dans l’œil', visuel: { img: 'img/oeil.webp', alt: 'La lumière entre par la pupille ; image à l’envers sur la rétine', clair: true },
+          texte: 'La lumière de l’objet **entre** dans l’œil par la **pupille**.\nL’image est **à l’envers** sur la **rétine**.\nLe **cerveau** la remet **à l’endroit**.' },
+        { titre: 'Source ou diffusant ?', visuel: { ic: '☀️ 🌕' },
+          texte: '**Source primaire** : elle PRODUIT sa lumière.\n**Objet diffusant** : il RENVOIE la lumière qu’il reçoit.' }
+      ],
+      jeux: [
+        { type: 'legende', consigne: 'Touche le nom du repère qui clignote.', visuel: { svg: OEIL_MUET, alt: 'Schéma de l’œil à légender', clair: true },
+          reperes: [{ x: 8.8, y: 67, bon: 'l’objet' }, { x: 45, y: 28, bon: 'la pupille', haut: true }, { x: 88.1, y: 78.4, bon: 'la rétine' }, { x: 80.5, y: 50, bon: 'l’image à l’envers', haut: true }],
+          leurres: ['le nerf optique'] },
+        { type: 'qcm', q: 'Sur la rétine, l’image est à l’envers. Quel organe la remet **à l’endroit** ?', choix: ['le cerveau', 'la pupille', 'la rétine', 'le nerf optique'], bon: 0, grille: true,
+          explication: 'Le nerf optique transporte le message ; c’est le **cerveau** qui remet l’image à l’endroit.' },
+        { type: 'tri', consigne: 'Il produit sa lumière, ou il la renvoie ?',
+          bacs: [{ nom: 'Source primaire', ic: '💡', couleur: SOURCE }, { nom: 'Objet diffusant', ic: '🪞', couleur: DIFFUSANT }],
+          cartes: [
+            { txt: 'Une étoile', ic: '⭐', bac: 0, pourquoi: 'Une étoile, comme le Soleil, produit sa lumière.' },
+            { txt: 'La Lune', ic: '🌕', bac: 1, pourquoi: 'La Lune renvoie la lumière du Soleil.' },
+            { txt: 'Un cahier', ic: '📒', bac: 1, pourquoi: 'Un cahier renvoie la lumière qu’il reçoit.' },
+            { txt: 'Une lampe torche allumée', ic: '🔦', bac: 0, pourquoi: 'Allumée, la lampe produit sa lumière.' },
+            { txt: 'Un mur blanc', ic: '🧱', bac: 1, pourquoi: 'Le mur renvoie la lumière : dans le noir, on ne le voit pas.' },
+            { txt: 'Un laser', ic: '🔴', bac: 0, pourquoi: 'Le laser produit sa lumière.' },
+            { txt: 'Une planète', ic: '🪐', bac: 1, pourquoi: 'Une planète renvoie la lumière du Soleil.' },
+            { txt: 'Une bougie allumée', ic: '🕯️', bac: 0, pourquoi: 'La flamme produit sa lumière.' }
+          ] },
+        { type: 'ordre', consigne: 'Nuit de pleine lune : Inès voit sa maison. Remets le chemin de la lumière dans l’ordre.',
+          items: [{ ic: '☀️', txt: 'Le Soleil' }, { ic: '🌕', txt: 'La Lune' }, { ic: '🏠', txt: 'La maison' }, { ic: '👁️', txt: 'L’œil d’Inès' }],
+          explication: 'La lumière part de la **source primaire** (le Soleil). La Lune et la maison la **renvoient**, jusqu’à l’œil.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 2 : ex. 3 et 4 */
+    { nom: 'Rayons et ombres', ic: '🔦', accroche: 'Le faisceau et l’ombre, à la règle.',
+      lecon: [
+        { titre: 'Rayon et faisceau', visuel: { svg: boite(BOITES[0], true), alt: 'Le faisceau sort de la boîte entre deux rayons', clair: true },
+          texte: 'La lumière va **tout droit**.\nLe **faisceau** est limité par **deux rayons** qui frôlent les **bords du trou**.' },
+        { titre: 'L’ombre', visuel: { img: 'img/ombre.webp', alt: 'Ombre propre, cône d’ombre, ombre portée', clair: true },
+          texte: 'Deux rayons frôlent les bords de l’objet.\nEntre eux, derrière l’objet : le **cône d’ombre**. Sur l’écran : l’**ombre portée**.' }
+      ],
+      jeux: [
+        FAISCEAU,
+        { type: 'legende', consigne: 'Touche le nom du repère qui clignote.', visuel: { svg: OMBRE_MUET, alt: 'Une source, un objet opaque et son ombre sur un écran', clair: true },
+          reperes: [{ x: 6.5, y: 62, bon: 'la source' }, { x: 43.5, y: 50, bon: 'l’ombre propre', haut: true }, { x: 70, y: 50, bon: 'le cône d’ombre' }, { x: 94.7, y: 26, bon: 'l’ombre portée', haut: true }],
+          leurres: ['le faisceau'] },
+        { type: 'qcm', q: 'On **approche** la lampe de l’objet. L’ombre portée devient…', choix: ['plus grande', 'plus petite', 'pareille'], bon: 0, fixe: true,
+          explication: 'Source **proche** de l’objet : les rayons s’écartent plus, l’ombre portée est **plus grande**.' },
+        { type: 'eclair', consigne: 'Vrai ou faux ?', secondes: 0, items: [
+          { q: 'Pour faire une ombre, il faut un objet **opaque**.', vrai: true, explication: 'Un objet opaque arrête la lumière : derrière lui, une ombre.' },
+          { q: 'Le cône d’ombre reçoit un peu de lumière de la source.', vrai: false, explication: 'Aucune lumière de la source n’arrive dans le cône d’ombre.' },
+          { q: 'Plus la lampe est **basse**, plus l’ombre est **longue**.', vrai: true, explication: 'Le matin, le Soleil est bas : les ombres sont longues.' },
+          { q: 'Pendant une éclipse de Soleil, la **Lune** est entre le Soleil et la Terre.', vrai: true, explication: 'La Terre est dans le cône d’ombre de la Lune.' }
+        ] }
+      ] },
+
+    /* ---------------------------------------------------------------- 3 : ex. 5 et 6 */
+    { nom: 'Le son voyage', ic: '🥁', accroche: 'Une vibration qui a besoin de matière.',
+      lecon: [
+        { titre: 'La chaîne du son', visuel: { img: 'img/chaine-son.webp', alt: 'Source qui vibre, milieu, oreille', clair: true },
+          texte: 'Un objet qui **vibre** fait un son.\n**Source → milieu → récepteur**.' },
+        { titre: 'Pas de son dans le vide', visuel: { img: 'img/son-milieux.webp', alt: 'Cloche vidée de son air ; vitesse du son dans l’air, l’eau, l’acier', clair: true },
+          texte: 'Le son passe dans les **solides**, les **liquides**, les **gaz**.\nIl ne passe **pas dans le vide**.\nLa **lumière**, elle, passe dans le vide.' }
+      ],
+      jeux: [
+        { type: 'paires', consigne: 'Qu’est-ce qui vibre ? Relie.', titres: ['L’instrument', 'Ce qui vibre'], paires: [
+          [{ ic: '🎸', txt: 'la guitare' }, 'la corde'], [{ ic: '🥁', txt: 'le tambour' }, 'la peau'],
+          [{ ic: '🗣️', txt: 'ma voix' }, 'mes cordes vocales'], [{ ic: '🔊', txt: 'l’enceinte' }, 'la membrane']] },
+        { type: 'eclair', consigne: 'Vrai ou faux ?', secondes: 10, items: [
+          { q: 'Un son est produit par un objet qui **vibre**.', vrai: true, explication: 'Corde, peau, cordes vocales, membrane : ça vibre.' },
+          { q: 'Le son se propage dans l’**eau**.', vrai: true, explication: 'L’eau est un milieu matériel : le son y passe, et même plus vite que dans l’air.' },
+          { q: 'Le son se propage dans le **vide**.', vrai: false, explication: 'Dans le vide, il n’y a aucune matière pour transmettre la vibration.' },
+          { q: 'Le son va plus vite dans l’acier que dans l’air.', vrai: true, explication: 'Acier : environ 5 000 m/s. Air : 340 m/s.' },
+          { q: 'Dans l’espace, on entend les explosions.', vrai: false, explication: 'L’espace est vide : pas de son.' }
+        ] },
+        { type: 'ordre', consigne: 'La chaîne du son : remets-la dans l’ordre.',
+          items: [{ ic: '🔊', txt: 'La source : un objet qui vibre' }, { ic: '💨', txt: 'Le milieu : l’air' }, { ic: '👂', txt: 'Le récepteur : l’oreille' }] },
+        { type: 'qcm', q: '📄 **Document** : un réveil sonne sous une cloche. On pompe tout l’air. On voit toujours le réveil, mais on ne l’**entend** plus. Pourquoi ?',
+          visuel: { img: 'img/son-milieux.webp', alt: 'Cloche vidée de son air', clair: true },
+          choix: ['Sans air, le son ne se propage pas : il faut un milieu matériel.', 'Le réveil s’est arrêté de sonner.', 'La cloche est opaque.'], bon: 0,
+          explication: 'Dans la cloche, c’est le **vide** : le son a besoin d’un **milieu matériel** (solide, liquide ou gaz).' },
+        { type: 'qcm', q: 'Et pourquoi **voit**-on encore le réveil ?', choix: ['La lumière se propage dans le vide.', 'Le son se propage dans le vide.', 'Le réveil produit sa lumière.'], bon: 0,
+          explication: 'La **lumière** n’a pas besoin de matière : elle traverse le vide (elle vient du Soleil jusqu’à nous).' }
+      ] },
+
+    /* ---------------------------------------------------------------- 4 : ex. 7 et 8 */
+    { nom: 'L’orage et le graphique', ic: '⚡', accroche: 'Calculer, puis lire un graphique.',
+      lecon: [
+        { titre: 'La distance de l’orage', visuel: { ic: '⚡ … 🔊' },
+          texte: 'Le son va à **340 m par seconde** dans l’air.\nJe compte les secondes entre l’éclair et le tonnerre.\n**Distance = 340 × secondes**.' },
+        { titre: 'Lire un graphique', visuel: { svg: graphique({ sens: 's', t: 2 }), alt: 'Graphique : pour 2 secondes, l’orage est à environ 700 m', clair: true },
+          texte: 'Je connais les **secondes** : je pars du bas ↑, je monte jusqu’à la droite, puis je vais à gauche ←.\nExemple : 2 secondes → environ **700 m**.' }
+      ],
+      jeux: [
+        { type: 'qcm', q: 'Hugo compte **6 secondes** entre l’éclair et le tonnerre. À quelle distance est l’orage ?',
+          choix: ['340 × 6 = 2 040 m', '340 + 6 = 346 m', '340 ÷ 6 = 57 m'], bon: 0,
+          explication: 'Chaque seconde, le son fait 340 m. En 6 secondes : **340 × 6 = 2 040 m**, environ 2 km.' },
+        { type: 'paires', consigne: 'Le défi de l’orage : relie les secondes à la distance.', titres: ['Secondes', 'Distance'], paires: [
+          ['1 s', '340 m'], ['3 s', '1 020 m'], ['5 s', '1 700 m'], ['10 s', '3 400 m']] },
+        { type: 'qcm', q: 'Pourquoi voit-on l’éclair **avant** d’entendre le tonnerre ?',
+          choix: ['La lumière va beaucoup plus vite que le son.', 'Le son va plus vite que la lumière.', 'L’éclair arrive avant le tonnerre dans le nuage.'], bon: 0,
+          explication: 'Lumière : **300 000 km par seconde**. Son : **340 m par seconde**. La lumière arrive presque tout de suite.' },
+        LIRE_GRAPHIQUE,
+        { type: 'qcm', q: 'Regarde le graphique. Plus on compte de secondes, plus l’orage est…', visuel: { svg: graphique(null), alt: 'Graphique de la distance de l’orage selon la durée', clair: true },
+          choix: ['loin', 'proche'], bon: 0, fixe: true, grille: true,
+          explication: 'La droite **monte** : plus il y a de secondes, plus la distance est grande.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 5 : ex. 9 et 10 */
+    { nom: 'Fréquences et décibels', ic: '👂', accroche: 'Grave ou aigu ? Fort ou dangereux ?',
+      lecon: [
+        { titre: 'Grave ou aigu', visuel: { svg: FREQ, alt: 'Échelle des fréquences', clair: true },
+          texte: 'Fréquence en **hertz (Hz)**. Petite : **grave**. Grande : **aigu**.\nNous entendons de **20 Hz à 20 000 Hz**.\nMoins de 20 Hz : **infrasons**. Plus de 20 000 Hz : **ultrasons**.' },
+        { titre: 'Mes oreilles', visuel: { svg: DB, alt: 'Échelle des décibels', clair: true },
+          texte: 'Niveau sonore en **décibels (dB)**.\nAu-delà de **85 dB** : **danger** pour les oreilles.' }
+      ],
+      jeux: [
+        { type: 'tri', consigne: 'Infrason, son audible ou ultrason ?',
+          bacs: [{ nom: 'Infrason', ic: '🐘', couleur: INFRA }, { nom: 'Audible', ic: '🧍', couleur: AUDIBLE }, { nom: 'Ultrason', ic: '🦇', couleur: ULTRA }],
+          cartes: [
+            { txt: '8 Hz', bac: 0, pourquoi: '8 Hz, c’est moins de 20 Hz : infrason.' },
+            { txt: '440 Hz (le diapason)', bac: 1, pourquoi: 'Entre 20 et 20 000 Hz : nous l’entendons.' },
+            { txt: '30 000 Hz', bac: 2, pourquoi: 'Plus de 20 000 Hz : ultrason.' },
+            { txt: '5 000 Hz', bac: 1, pourquoi: 'Entre 20 et 20 000 Hz : audible.' },
+            { txt: '15 Hz (un séisme)', bac: 0, pourquoi: 'Moins de 20 Hz : infrason.' },
+            { txt: '80 000 Hz (un dauphin)', bac: 2, pourquoi: 'Plus de 20 000 Hz : ultrason.' }
+          ] },
+        { type: 'eclair', consigne: 'Lis l’échelle : vrai ou faux ?', secondes: 0, items: [
+          { q: 'L’**éléphant** entend des infrasons.', visuel: { svg: FREQ, alt: 'Échelle des fréquences', clair: true }, vrai: true, explication: 'Sa barre commence dans la zone des infrasons (vers 5 Hz).' },
+          { q: 'Le **chien** entend un son de **30 000 Hz**.', visuel: { svg: FREQ, alt: 'Échelle des fréquences', clair: true }, vrai: true, explication: 'La barre du chien dépasse 20 000 Hz : il entend une partie des ultrasons.' },
+          { q: 'L’**être humain** entend un son de **30 000 Hz**.', visuel: { svg: FREQ, alt: 'Échelle des fréquences', clair: true }, vrai: false, explication: 'Notre barre s’arrête à 20 000 Hz : 30 000 Hz est un ultrason.' },
+          { q: 'La **chauve-souris** entend les infrasons.', visuel: { svg: FREQ, alt: 'Échelle des fréquences', clair: true }, vrai: false, explication: 'Sa barre commence vers 2 000 Hz : loin des infrasons.' }
+        ] },
+        { type: 'ordre', consigne: 'Range ces sons du plus **grave** au plus **aigu**.',
+          items: ['30 Hz', '440 Hz', '2 000 Hz', '12 000 Hz'],
+          explication: 'Plus la fréquence est **petite**, plus le son est **grave**.' },
+        { type: 'qcm', q: 'Lis l’échelle. Léo écoute sa musique à **100 dB** pendant 2 heures. Est-ce dangereux ?', visuel: { svg: DB, alt: 'Échelle des décibels', clair: true },
+          choix: ['Oui : 100 dB, c’est plus que 85 dB.', 'Non : c’est moins que 120 dB.', 'Non : c’est de la musique.'], bon: 0,
+          explication: 'Au-delà de **85 dB**, le son abîme l’oreille. 100 dB est dans la zone **danger**.' },
+        { type: 'qcm', q: 'Lis l’échelle. Une **conversation**, c’est environ…', visuel: { svg: DB, alt: 'Échelle des décibels', clair: true },
+          choix: ['60 dB : sans danger', '100 dB : danger', '130 dB : douleur'], bon: 0,
+          explication: 'La conversation est à **60 dB** : dans la zone verte, sans danger.' },
+        { type: 'tri', consigne: 'Au concert : bon geste ou mauvais geste ?',
+          bacs: [{ nom: 'Bon geste', ic: '👍', couleur: '#5fd47a' }, { nom: 'Mauvais geste', ic: '👎', couleur: '#ff7f7f' }],
+          cartes: [
+            { txt: 'Je porte des bouchons d’oreille', ic: '🎧', bac: 0, pourquoi: 'Les bouchons baissent le niveau qui arrive au tympan.' },
+            { txt: 'Je reste collé aux enceintes', ic: '🔊', bac: 1, pourquoi: 'Près des enceintes, le niveau est le plus fort : je m’éloigne.' },
+            { txt: 'Je fais des pauses au calme', ic: '⏸️', bac: 0, pourquoi: 'Les pauses reposent les oreilles.' },
+            { txt: 'Je reste 4 heures sans pause', ic: '⏰', bac: 1, pourquoi: 'Plus c’est long, plus c’est dangereux : je limite la durée.' },
+            { txt: 'Je m’éloigne des enceintes', ic: '🚶', bac: 0, pourquoi: 'Plus loin, le son est moins fort.' }
+          ] }
+      ] }
+  ]
+});
+</script>
+</body>
+</html>

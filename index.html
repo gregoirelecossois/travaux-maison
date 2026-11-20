@@ -21,6 +21,9 @@
      3. Ses devoirs   Une tuile par travail de catalogue.js prévu pour sa classe, rangée
                       dans « À faire » ou « Déjà fait ». Tout est fait : bravo, il est à
                       jour — et peut quand même rouvrir un travail pour le refaire.
+                      Les révisions facultatives (`facultatif: true` dans catalogue.js)
+                      vont à part, dans « Pour réviser », et ne comptent ni dans « À faire »
+                      ni dans le « bravo, tu es à jour ».
 
      Un élève déjà inscrit sur ce téléphone AVANT que la question 2 n'existe se la voit
      poser une fois, à sa visite suivante.
@@ -130,6 +133,12 @@
   .etiquette{font-family:var(--titre);font-weight:600;font-size:.85rem;border-radius:999px;padding:2px 10px;white-space:nowrap}
   .etiquette.nouveau{background:var(--accent);color:var(--accent-encre)}
   .etiquette.fini{background:var(--ok-fond);color:var(--ok)}
+  .etiquette.facultatif{background:color-mix(in srgb,var(--soleil) 22%,var(--carte-2));color:var(--soleil)}
+  /* Les révisions facultatives : à part, sous les devoirs, sans compter dans « À faire ». */
+  .groupe.revisions{margin-top:14px;padding-top:14px;border-top:2px dashed var(--trait-fort)}
+  .groupe.revisions h2 .nb{background:color-mix(in srgb,var(--soleil) 22%,var(--carte-2));color:var(--soleil)}
+  .tuile.revision{border-style:dashed}
+  .tuile.revision .ic{background:color-mix(in srgb,var(--soleil) 14%,var(--carte-2))}
   .tuile .fleche{flex:none;font-size:1.5rem;color:var(--doux)}
   .tuile.fini .fleche{font-size:1.1rem}
 
@@ -387,14 +396,15 @@ function lienDe(t){
 }
 function estFini(a){ return !!(a && a.etapes && a.etape >= a.etapes); }
 
-function tuile(t, a, i){
+/* `revision` : une tuile du groupe « Pour réviser », facultative. */
+function tuile(t, a, i, revision){
   var fait = a && a.etapes ? Math.min(a.etape, a.etapes) : 0, fini = estFini(a);
   var etat = !a
-    ? '<span class="etat"><span class="etiquette nouveau">Nouveau</span></span>'
+    ? '<span class="etat"><span class="etiquette ' + (revision ? 'facultatif">Facultatif' : 'nouveau">Nouveau') + '</span></span>'
     : '<span class="etat"><span class="barre"><i style="width:' + Math.round(fait * 100 / Math.max(1, a.etapes)) + '%"></i></span>' +
       (fini ? '<span class="etiquette fini">Fait ✓</span>' : '<span>' + fait + ' / ' + a.etapes + '</span>') +
       (a.max ? '<span>· ' + a.score + ' / ' + a.max + '</span>' : '') + '</span>';
-  return '<li><a class="tuile' + (fini ? ' fini' : !a ? ' nouveau' : ' encours') + '" href="' + esc(lienDe(t)) + '" style="animation-delay:' + (i * 0.06) + 's">' +
+  return '<li><a class="tuile' + (revision ? ' revision' : '') + (fini ? ' fini' : !a ? (revision ? '' : ' nouveau') : ' encours') + '" href="' + esc(lienDe(t)) + '" style="animation-delay:' + (i * 0.06) + 's">' +
     '<span class="ic" aria-hidden="true">' + esc(t.ic || '📄') + '</span>' +
     '<span class="corps"><span class="titre">' + esc(t.titre) + '</span>' +
       '<span class="meta">' + esc([t.matiere, t.duree].filter(Boolean).join(' · ')) + '</span>' +
@@ -413,7 +423,11 @@ function peindreTuiles(){
     return;
   }
   montrer('#ecranTuiles');
-  var mes = (window.TRAVAUX || []).filter(pourMaClasse);
+  var tous = (window.TRAVAUX || []).filter(pourMaClasse);
+  /* Les révisions facultatives (`facultatif: true`) ne sont ni « à faire » ni « déjà
+     faites » : elles ont leur propre groupe, sous les devoirs, et ne comptent pas. */
+  var mes = tous.filter(function(t){ return !t.facultatif; });
+  var revisions = tous.filter(function(t){ return t.facultatif; });
   var avancees = lire(CLE_AVANCEES) || {};
   var afaire = mes.filter(function(t){ return !estFini(avancees[t.id]); });
   var faits = mes.filter(function(t){ return estFini(avancees[t.id]); });
@@ -425,9 +439,11 @@ function peindreTuiles(){
     : afaire.length ? 'Il te reste un travail à faire.' : '';
 
   var h;
-  if(!mes.length){
+  if(!mes.length && !revisions.length){
     h = '<div class="rien"><span class="ic" aria-hidden="true">🌱</span>Rien pour l’instant en ' + esc(eleve.classe) + '.<br>' +
         'Ton professeur ajoutera bientôt des révisions ici : garde cette page !</div>';
+  } else if(!mes.length){
+    h = '<div class="rien"><span class="ic" aria-hidden="true">🌱</span>Pas de travail obligatoire en ' + esc(eleve.classe) + ' pour l’instant.</div>';
   } else if(!afaire.length){
     h = '<section class="carte bravo"><span class="grand" aria-hidden="true">🎉</span>' +
           '<h2>Bravo ' + esc(eleve.prenom) + ' !</h2>' +
@@ -443,6 +459,11 @@ function peindreTuiles(){
               '<p class="aide">Tu peux les refaire si tu veux.</p>' +
               '<ul class="tuiles">' + faits.map(function(t, i){ return tuile(t, avancees[t.id], afaire.length + i); }).join('') + '</ul></section>'
           : '');
+  }
+  if(revisions.length){
+    h += '<section class="groupe revisions"><h2>🎯 Pour réviser <span class="nb">si tu veux</span></h2>' +
+           '<p class="aide">Pas obligatoire : pour t’entraîner avant une évaluation.</p>' +
+           '<ul class="tuiles">' + revisions.map(function(t, i){ return tuile(t, avancees[t.id], i, true); }).join('') + '</ul></section>';
   }
   $('#devoirs').innerHTML = h;
   peindrePied(false);

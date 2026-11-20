@@ -40,6 +40,11 @@
  *             quand le travail est fini.
  *   masque    (facultatif) true = la tuile disparaît chez les élèves, la fiche reste
  *             dans le suivi. Pour clore un travail sans perdre ses résultats.
+ *   facultatif (facultatif) true = une RÉVISION, pas un devoir : la tuile s'affiche à
+ *             part, dans « Pour réviser · si tu veux », sous les devoirs. Elle ne compte
+ *             ni dans « Il te reste N travaux à faire », ni dans « À faire » / « Déjà
+ *             fait », ni pour le « Bravo, tu es à jour ». Elle se donne aux classes comme
+ *             les autres (page de suivi), et l'avancée de l'élève remonte pareil.
  *
  * Un travail dont des lignes arrivent mais qui n'est PAS listé ici s'affiche quand même
  * dans le suivi, sous son identifiant brut : mieux vaut un nom laid qu'un travail
@@ -52,6 +57,18 @@
 window.CLASSES_MAISON = ['6e', '5e', '4e', '3e'];
 
 window.TRAVAUX = [
+  {
+    id: 'revision-voir-entendre',
+    titre: 'Réviser : voir et entendre',
+    ic: '🎯',
+    matiere: 'Sciences',
+    niveaux: [],
+    facultatif: true,
+    duree: '20 min',
+    resume: 'Avant l’évaluation : relire les 6 leçons, puis s’entraîner sur l’œil, les ombres, le son, l’orage et ses graphiques, les fréquences et les décibels.',
+    url: 'https://gregoirelecossois.github.io/travaux-maison/revision-voir-entendre/',
+    etapes: ['Comment je vois', 'Rayons et ombres', 'Le son voyage', 'L’orage et le graphique', 'Fréquences et décibels']
+  },
   {
     id: 'nerveux-1',
     titre: 'Mon système nerveux',

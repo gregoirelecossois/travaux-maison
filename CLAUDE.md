@@ -100,7 +100,10 @@ vrai serveur** : il contient de vraies données d'élèves.
   être reportée dans les documents RGPD de l'établissement : le signaler à l'enseignant.
 - `_modele/` et les fichiers listés dans `_config.yml` ne sont **pas publiés**.
 - Les identifiants déjà distribués : `pc-1`, `pc-peripheriques`, `pc-fichiers`, `ia-1`,
-  `lumiere-1`, `nerveux-1`.
+  `lumiere-1`, `nerveux-1`, `revision-voir-entendre`.
+- Révisions facultatives : `facultatif: true` dans `catalogue.js` → tuile à part (« Pour réviser
+  · si tu veux »), hors « À faire » et hors « tu es à jour ». Dans la page : `facultatif: true`
+  et `lecons: [...]` (bouton « Relire mes leçons ») passés à `Jeux.lancer` (en-tête de `commun/jeux.js`).
 - Images publiées : seulement des visuels faits pour les séances, des photos du jeu
   Le PC ou du domaine public — jamais des documents de manuels ni des banques d'images
   (les pages sont publiques). Sinon, redessiner en SVG.

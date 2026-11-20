@@ -135,6 +135,15 @@
 .points-lecon i.on{background:var(--accent)}
 .bas{display:flex;flex-direction:column;gap:4px;margin-top:auto}
 
+/* Révision : bandeau « facultatif » et leçons à relire en entier */
+.avertir.facultatif{border-color:color-mix(in srgb,var(--soleil) 55%,transparent);color:var(--encre)}
+.relire{background:color-mix(in srgb,var(--soleil) 16%,var(--carte));border-color:var(--soleil)}
+.onglets-lecons{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.onglet{width:48px;height:48px;border-radius:14px;border:2px solid var(--trait-fort);background:var(--carte-2);font-size:1.4rem;padding:0}
+.onglet.on{border-color:var(--soleil);background:color-mix(in srgb,var(--soleil) 20%,var(--carte))}
+.lecon-longue .visuel img,.lecon-longue .visuel svg{max-height:none}
+.lecon-longue h2 .voix{margin-left:10px}
+
 /* Fin de mission */
 .fin-mission{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 .fin-mission h1{font-size:2rem}

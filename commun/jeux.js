@@ -40,6 +40,13 @@
  *   perso    { max: 3, rendre: function(zone, fin, outils){ … fin(points); } }
  *            un jeu propre au travail (temps de réaction, lampe à déplacer…)
  *
+ * RÉVISION (facultatif, pour les travaux marqués `facultatif: true` dans catalogue.js)
+ *   facultatif: true   un bandeau dit à l'élève que c'est pour s'entraîner, pas obligatoire
+ *   lecons: [ { titre, ic, blocs: [ { texte, visuel? }, … ] }, … ]
+ *            un bouton « 📖 Relire mes leçons » sur la carte des missions : les leçons
+ *            en entier, une par écran, à lire (et écouter) autant qu'on veut. Rien n'est
+ *            compté ni envoyé : seules les missions font des points.
+ *
  * Écrire **comme ceci** met en gras. Un bouton 🔊 lit les cartes et les questions à voix
  * haute (synthèse vocale du téléphone) : utile aux élèves qui lisent lentement.
  *
@@ -442,7 +449,7 @@
   }
 
   function lancer(T){
-    var M = T.missions;
+    var M = T.missions, LECONS = T.lecons || [];
     M.forEach(function(m){ m.max = m.jeux.reduce(function(s, j){ return s + maxDe(j); }, 0); });
     var MAX = M.reduce(function(s, m){ return s + m.max; }, 0);
     var suivi = Maison.travail({ devoir: T.devoir, etapes: M.length, max: MAX });
@@ -472,7 +479,9 @@
           '<button type="button" class="son-btn" aria-label="Couper ou remettre le son">' + (son.actif ? '🔈' : '🔇') + '</button></header>' +
         '<div class="titre-travail"><span class="ic" aria-hidden="true">' + esc(T.ic || '📘') + '</span><div><h1>' + esc(T.titre) + '</h1>' +
           '<p class="soustitre">' + esc(suivi.eleve.prenom) + ', ' + M.length + ' missions · ' + esc(T.duree || '15 min') + '</p></div></div>' +
+        (T.facultatif ? '<p class="avertir facultatif">🎯 Révision <b>facultative</b> : pour t’entraîner avant l’évaluation, si tu veux.</p>' : '') +
         (envoi ? '<p class="avertir' + (suivi.envoi === 'refuse' ? ' ko' : '') + '">' + esc(envoi) + '</p>' : '') +
+        (LECONS.length ? '<button type="button" class="btn geant relire">📖 Relire mes ' + LECONS.length + ' leçons</button>' : '') +
         '<p class="total">⭐ ' + total + ' / ' + (M.length * 3) + ' étoiles</p>' +
         '<ul class="missions">' + M.map(function(m, i){
           var s = suivi.scores[i], faite = s >= 0;
@@ -490,6 +499,36 @@
         b.addEventListener('click', function(){ mission(Number(b.getAttribute('data-m'))); });
       });
       $('.son-btn', ecran).addEventListener('click', function(ev){ ev.currentTarget.textContent = son.basculer() ? '🔈' : '🔇'; });
+      var rl = $('.relire', ecran); if(rl) rl.addEventListener('click', function(){ son.clic(); relire(0); haut(); });
+    }
+
+    /* Les leçons en entier, une par écran : rien n'est compté. */
+    function relire(n){
+      taire();
+      var L = LECONS[n], derniere = n === LECONS.length - 1;
+      ecran.innerHTML =
+        '<header class="tete"><button type="button" class="lien-discret retour-lecons">‹ Mes missions</button></header>' +
+        '<nav class="onglets-lecons" aria-label="Les leçons">' + LECONS.map(function(l, k){
+          return '<button type="button" class="onglet' + (k === n ? ' on' : '') + '" data-l="' + k + '" aria-label="Leçon ' + (k + 1) + '">' + esc(l.ic || (k + 1)) + '</button>';
+        }).join('') + '</nav>' +
+        '<article class="carte lecon lecon-longue">' +
+          '<p class="etiquette-mission">📖 Leçon ' + (n + 1) + ' / ' + LECONS.length + '</p>' +
+          '<h2>' + fmt(L.titre) + boutonVoix(L.titre + '. ' + L.blocs.map(function(b){ return b.texte || ''; }).join(' ')) + '</h2>' +
+          L.blocs.map(function(b){
+            return (b.texte ? '<p class="lecon-texte">' + fmt(b.texte) + '</p>' : '') + visuel(b.visuel);
+          }).join('') +
+        '</article>' +
+        '<div class="bas">' +
+          (derniere
+            ? '<button type="button" class="btn primaire geant fin-lecons">À moi de jouer ! 🎮</button>'
+            : '<button type="button" class="btn primaire geant suite">Leçon ' + (n + 2) + ' →</button>') +
+          (n > 0 ? '<button type="button" class="lien-discret avant">‹ Leçon précédente</button>' : '') +
+        '</div>';
+      $('.retour-lecons', ecran).addEventListener('click', function(){ accueil(); haut(); });
+      $$('[data-l]', ecran).forEach(function(b){ b.addEventListener('click', function(){ relire(Number(b.getAttribute('data-l'))); haut(); }); });
+      var s = $('.suite', ecran); if(s) s.addEventListener('click', function(){ son.clic(); relire(n + 1); haut(); });
+      var f = $('.fin-lecons', ecran); if(f) f.addEventListener('click', function(){ son.clic(); accueil(); haut(); });
+      var a = $('.avant', ecran); if(a) a.addEventListener('click', function(){ relire(n - 1); haut(); });
     }
 
     function barreJeu(m, k, n, pts){

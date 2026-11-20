@@ -34,7 +34,7 @@ Pas de mot de passe : à la maison, un mot de passe oublié est un devoir non fa
 | `commun/maison.js` | ce que toute page de travail partage : lire l'élève, garder et envoyer l'avancée |
 | `commun/maison.css`, `commun/fonts/` | l'allure commune, polices servies en local |
 | `commun/jeux.js`, `commun/jeux.css` | le moteur des travaux : missions, leçons, mini-jeux, étoiles |
-| `<id>/` | un travail : `pc-peripheriques`, `pc-fichiers` (5e, 3e), `ia-1`, `lumiere-1` (4e), `nerveux-1` (3e) |
+| `<id>/` | un travail : `pc-peripheriques`, `pc-fichiers` (5e, 3e), `ia-1`, `lumiere-1` (4e), `nerveux-1` (3e), `revision-voir-entendre` (4e, révision facultative) |
 | `_modele/` | une page de travail à copier pour en créer une nouvelle (non publiée) |
 | `outils/essai.mjs` | serveur d'essai local avec une fausse API (non publié) |
 | `outils/robot.js`, `outils/images.js` | tester une page en jouant au hasard ; préparer les images (non publiés) |
