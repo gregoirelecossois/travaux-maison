@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="robots" content="noindex, nofollow">
+<title>Réviser : l’intelligence artificielle</title>
+<!-- Travail « revision-ia » — Technologie 4e, RÉVISION FACULTATIVE
+     (`facultatif: true` dans catalogue.js : à part chez l'élève, ne compte pas dans « À faire »).
+
+     Séquence 1 « L'intelligence artificielle », séances 1 à 6, leçons 1A, 1B, 2A, 3A, 4A, 5A
+     et 6A (vocabulaire compris, d'après les « Je retiens » des corrigés et la fiche de
+     révision). Les missions suivent les 5 compétences de l'évaluation (séance 7), dans son
+     ordre, sans en reprendre les réponses (autres machines, autres grilles, autre cas de biais) :
+       1. Classique ou générative ?   → ex. 1 et 2  (tri, GAN : jeu du faussaire, schéma muet)
+       2. Comment une IA apprend      → ex. 3 et 4  (mots de l'apprentissage, jeu équilibré, schéma 4A)
+       3. Tester et compter           → ex. 5 et 6  (grilles de test, taux de réussite, diagramme)
+       4. Piège à IA : le biais       → ex. 7 et 8  (le fond, contre-exemples, réentraîner)
+       5. Je fais attention           → ex. 9 et 10 (données personnelles, hallucination, vérifier)
+     « Relire mes leçons » : les 7 leçons et leur vocabulaire.
+
+     Visuels : img/ = illustrations faites pour la séquence (illustrations/s5 : les photos
+     dessinées du jeu de données du professeur, le schéma 5A légendé ; illustrations/
+     centre_donnees.png). Redessinés ici en SVG, en colonne pour le téléphone : la chaîne de
+     la leçon 4A (muette et légendée), le GAN de la leçon 6A (muet et légendé), le
+     diagramme TWh de la séance 4 (AIE 2025, RTE 2024), le diagramme des binômes et celui
+     des dossiers (données inventées pour s'entraîner). -->
+<link rel="stylesheet" href="../commun/maison.css">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  /* Les schémas en colonne restent entiers (pas de réduction en hauteur). */
+  .schema .visuel svg,.visuel.long svg{max-height:none}
+  .familles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;width:100%;background:#fff}
+  .familles div{border-radius:12px;padding:10px;border:3px solid;font-size:.9rem;line-height:1.35;color:#222}
+  .familles h3{margin:0 0 6px;font-family:var(--titre);font-size:1.05rem;line-height:1.15}
+  .familles .cl{border-color:#2a7ab8;background:#eaf3fa}.familles .cl h3{color:#2a7ab8}
+  .familles .ge{border-color:#c8382f;background:#fbeceb}.familles .ge h3{color:#c8382f}
+  .familles ul{margin:0;padding-left:16px}
+  .phrase{background:#fff;color:#222;border-radius:18px;padding:16px;font-size:1.3rem;font-weight:700;line-height:1.4;width:100%;margin:0}
+  .phrase .trou{display:inline-block;min-width:70px;border-bottom:3px dashed #8a3a55;color:#8a3a55}
+  /* Le jeu de données en vignettes */
+  .jeu-donnees{background:#fff;color:#222;padding:10px;width:100%;display:grid;gap:8px}
+  .jeu-donnees .ligne{display:grid;grid-template-columns:62px repeat(3,1fr);gap:6px;align-items:center}
+  .jeu-donnees b{font-family:var(--titre);font-size:1rem}
+  .jeu-donnees img{width:100%;border-radius:8px;display:block}
+  /* Le billet du faussaire */
+  .billet{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f6efd9;border:4px double #8a6d2b;border-radius:18px;padding:14px;margin:6px 0 12px}
+  .billet button{aspect-ratio:1.4;border-radius:14px;border:3px solid #b9a36a;background:#fffdf5;font-size:2.4rem;display:grid;place-items:center;padding:0}
+  .billet button.oui{border-color:#1c7a35;background:#d6f5de}
+  .billet button.non{border-color:#b3261e;background:#fde0de}
+  .billet button:disabled{opacity:1}
+  .manche{color:var(--doux);font-weight:800}
+  .policier{min-height:1.5em;font-weight:800;font-size:1.05rem}
+  /* Les grilles de test */
+  .grille-test{width:100%;border-collapse:separate;border-spacing:0 6px;color:var(--encre)}
+  .grille-test th{color:var(--doux);font-size:.8rem;text-transform:uppercase;text-align:left;padding:0 6px}
+  .grille-test td{padding:0}
+  .grille-test button{width:100%;display:grid;grid-template-columns:44px 1fr 1fr 34px;align-items:center;gap:6px;text-align:left;
+    background:var(--carte);color:var(--encre);border:2px solid var(--trait-fort);border-radius:14px;padding:8px 8px;font:inherit;font-weight:700;font-size:1rem}
+  .grille-test button .n{color:var(--doux);font-size:.85rem}
+  .grille-test button.choisi{border-color:var(--soleil);background:color-mix(in srgb,var(--soleil) 18%,var(--carte))}
+  .grille-test button.ok{border-color:var(--ok);background:var(--ok-fond)}
+  .grille-test button.ko{border-color:var(--ko);background:var(--ko-fond)}
+  .grille-test button:disabled{opacity:1}
+  .entete-test{display:grid;grid-template-columns:44px 1fr 1fr 34px;gap:6px;padding:0 10px;color:var(--doux);font-size:.78rem;font-weight:800;text-transform:uppercase}
+  /* La chasse aux inventions */
+  .texte-ia{background:#f3f0ea;color:#222;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .texte-ia .qui{font-size:.85rem;color:#666;font-weight:800}
+  .texte-ia button{text-align:left;background:#fff;border:2px solid #d6d0c4;border-radius:12px;padding:10px 12px;font:inherit;font-size:1.05rem;font-weight:700;color:#222;line-height:1.3}
+  .texte-ia button.choisi{border-color:#c62828;background:#fde7e5;text-decoration:underline wavy #c62828}
+  .texte-ia button.ok{border-color:#1c7a35;background:#d6f5de;text-decoration:none}
+  .texte-ia button.ko{border-color:#c62828;background:#fbd5d2;text-decoration:none}
+  .texte-ia button:disabled{opacity:1}
+  .fiche-vraie{background:#e8f3fb;color:#123;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-weight:700;line-height:1.5}
+  .fiche-vraie b{font-family:var(--titre);color:#1351a8}
+  .aide{color:var(--doux);font-weight:700;font-size:.95rem;line-height:1.4}
+</style>
+</head>
+<body>
+<main class="ecran" id="ecran"></main>
+
+<script src="../config.js"></script>
+<script src="../commun/maison.js"></script>
+<script src="../commun/jeux.js"></script>
+<script>
+'use strict';
+
+/* ================================================================== les schémas */
+
+var POLICE = 'font-family="Nunito,sans-serif"';
+function fleche(id, c){
+  return '<marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + c + '"/></marker>';
+}
+/* Une case de légende : vide et pointillée (muet) ou écrite en rouge (légendé). */
+function caseMot(x, y, l, h, mot, muet, taille){
+  return '<rect x="' + x + '" y="' + y + '" width="' + l + '" height="' + h + '" rx="7" fill="#fff" stroke="' + (muet ? '#8a94a6' : '#c62828') +
+    '" stroke-width="1.6"' + (muet ? ' stroke-dasharray="5 3"' : '') + '/>' +
+    (muet ? '' : '<text x="' + (x + l / 2) + '" y="' + (y + h / 2 + 5) + '" ' + POLICE + ' font-size="' + (taille || 14) + '" font-weight="800" fill="#c62828" text-anchor="middle">' + mot + '</text>');
+}
+
+/* ---- Leçon 4A : la chaîne jeu de données → … → taux de réussite, puis le centre de
+   données (schéma de la séance 4, remis en colonne). viewBox 340 × 430. */
+var CHAINE = [
+  { mot: 'jeu de données', desc: 'photos rangées et étiquetées', c: '#6d4c41', f: '#f6f2ef' },
+  { mot: 'entraînement', desc: 'la machine cherche les points communs', c: '#b26a00', f: '#fdf3e6' },
+  { mot: 'modèle', desc: 'ce que la machine a appris', c: '#a63a2b', f: '#fbefec' },
+  { mot: 'test', desc: 'avec des images nouvelles', c: '#b26a00', f: '#fdf3e6' },
+  { mot: 'taux de réussite', desc: '5 bonnes réponses sur 6', c: '#7a6a12', f: '#faf7e6' }
+];
+function chaine4A(muet){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 430"><defs>' + fleche('f4', '#2b2b2b') + '</defs><rect width="340" height="430" fill="#fff"/>';
+  CHAINE.forEach(function(b, i){
+    var y = 6 + i * 62;
+    s += '<rect x="30" y="' + y + '" width="280" height="48" rx="10" fill="' + b.f + '" stroke="' + b.c + '" stroke-width="2"/>' +
+      caseMot(95, y + 5, 150, 22, b.mot, muet, 14) +
+      '<text x="170" y="' + (y + 42) + '" ' + POLICE + ' font-size="12" fill="#333" text-anchor="middle">' + b.desc + '</text>';
+    if(i < 4) s += '<line x1="170" y1="' + (y + 49) + '" x2="170" y2="' + (y + 60) + '" stroke="#2b2b2b" stroke-width="2.5" marker-end="url(#f4)"/>';
+  });
+  s += '<text x="170" y="322" ' + POLICE + ' font-size="11.5" font-style="italic" fill="#555" text-anchor="middle">Une grande IA s’entraîne sur des milliards de données,</text>' +
+    '<text x="170" y="336" ' + POLICE + ' font-size="11.5" font-style="italic" fill="#555" text-anchor="middle">pendant des semaines, dans un…</text>' +
+    '<rect x="95" y="344" width="150" height="80" rx="10" fill="#f9eff2" stroke="#8a3a55" stroke-width="2"/>';
+  for(var k = 0; k < 4; k++){
+    var x = 110 + k * 32;
+    s += '<rect x="' + x + '" y="350" width="22" height="40" rx="3" fill="#4a3426"/>';
+    for(var r = 0; r < 4; r++) s += '<rect x="' + (x + 3) + '" y="' + (354 + r * 9) + '" width="16" height="5" rx="1" fill="#7b5a44"/><circle cx="' + (x + 17) + '" cy="' + (356.5 + r * 9) + '" r="1.3" fill="#f2d39b"/>';
+  }
+  s += caseMot(105, 396, 130, 22, 'centre de données', muet, 13) +
+    '<g ' + POLICE + ' font-size="12" font-weight="800"><text x="6" y="362" fill="#b26a00">électricité</text><text x="6" y="398" fill="#2f6d93">eau</text>' +
+    '<text x="6" y="410" font-size="9.5" font-weight="700" fill="#666">(refroidir)</text><text x="334" y="378" fill="#a63a2b" text-anchor="end">chaleur</text></g>' +
+    '<g stroke="#2b2b2b" stroke-width="2" marker-end="url(#f4)"><line x1="10" y1="368" x2="92" y2="368"/><line x1="30" y1="394" x2="92" y2="394"/><line x1="248" y1="384" x2="330" y2="384"/></g>';
+  return s + '</svg>';
+}
+
+/* ---- Leçon 6A : le GAN (schéma de la séance 6, remis en hauteur). viewBox 340 × 390. */
+function portrait(x, y, l, h, fond, peau, habit){
+  return '<rect x="' + x + '" y="' + y + '" width="' + l + '" height="' + h + '" rx="4" fill="' + fond + '" stroke="#556" stroke-width="1.5"/>' +
+    '<circle cx="' + (x + l / 2) + '" cy="' + (y + h * 0.38) + '" r="' + (l * 0.2) + '" fill="' + peau + '"/>' +
+    '<rect x="' + (x + l * 0.2) + '" y="' + (y + h * 0.62) + '" width="' + (l * 0.6) + '" height="' + (h * 0.26) + '" rx="' + (l * 0.12) + '" fill="' + habit + '"/>';
+}
+function gan(muet){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 390"><defs>' + fleche('fg', '#24384a') + fleche('fr', '#8a3a55') + '</defs><rect width="340" height="390" fill="#fff"/>' +
+    /* le faussaire */
+    '<circle cx="95" cy="78" r="66" fill="#fdf3e6" stroke="#9a5b00" stroke-width="2.5"/>' +
+    '<text x="95" y="50" ' + POLICE + ' font-size="17" font-weight="800" fill="#9a5b00" text-anchor="middle">Le faussaire</text>' +
+    '<text x="95" y="70" ' + POLICE + ' font-size="12" fill="#333" text-anchor="middle">fabrique une</text>' +
+    '<text x="95" y="85" ' + POLICE + ' font-size="12" fill="#333" text-anchor="middle">fausse image</text>' +
+    caseMot(33, 96, 124, 24, 'le générateur', muet, 14) +
+    /* l'image fabriquée */
+    portrait(150, 166, 46, 52, '#eef3f6', '#b97f55', '#356f86') +
+    caseMot(8, 180, 132, 24, 'l’image fabriquée', muet, 13.5) +
+    /* le policier */
+    '<circle cx="245" cy="304" r="66" fill="#f9eff2" stroke="#8a3a55" stroke-width="2.5"/>' +
+    '<text x="245" y="276" ' + POLICE + ' font-size="17" font-weight="800" fill="#8a3a55" text-anchor="middle">Le policier</text>' +
+    '<text x="245" y="296" ' + POLICE + ' font-size="12" fill="#333" text-anchor="middle">examine et dit</text>' +
+    '<text x="245" y="311" ' + POLICE + ' font-size="12" fill="#333" text-anchor="middle">« vrai » ou « faux »</text>' +
+    caseMot(181, 322, 128, 24, 'le discriminateur', muet, 13.5) +
+    /* les vraies photos */
+    portrait(20, 298, 34, 40, '#e3eef4', '#b97f55', '#4f86a0') + portrait(60, 298, 34, 40, '#f4ecdd', '#7a4a33', '#a8744a') + portrait(100, 298, 34, 40, '#e9f0e6', '#ddb085', '#677e5f') +
+    caseMot(14, 262, 128, 24, 'les vraies photos', muet, 13.5) +
+    /* les flèches */
+    '<g stroke="#24384a" stroke-width="2.2" fill="none" marker-end="url(#fg)"><path d="M140 128L160 160"/><path d="M190 222L212 250"/><path d="M137 318L176 314"/></g>' +
+    '<path d="M298 262Q338 150 204 66" stroke="#8a3a55" stroke-width="2.2" stroke-dasharray="6 4" fill="none" marker-end="url(#fr)"/>' +
+    '<g ' + POLICE + ' font-size="11" font-weight="700" fill="#8a3a55" text-anchor="middle"><text x="212" y="104">« faux ! »</text>' +
+    '<text x="212" y="118">il recommence</text><text x="212" y="132">en mieux</text></g>';
+  return s + '</svg>';
+}
+
+/* ---- Document de la séance 4 : l'électricité des centres de données (AIE 2025, RTE 2024). */
+var TWH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 200"><rect width="340" height="200" fill="#fff"/><g ' + POLICE + ' fill="#222">' +
+  '<text x="12" y="22" font-size="13" font-weight="800">Électricité consommée en 2024 (TWh)</text>' +
+  '<text x="12" y="52" font-size="12">Tous les centres de données du monde</text>' +
+  '<rect x="12" y="60" width="' + (240 * 415 / 449) + '" height="34" rx="5" fill="#8a3d52"/><text x="' + (20 + 240 * 415 / 449) + '" y="83" font-size="16" font-weight="800" fill="#8a3d52">415</text>' +
+  '<text x="12" y="120" font-size="12">La France entière (maisons, usines, trains…)</text>' +
+  '<rect x="12" y="128" width="240" height="34" rx="5" fill="#a5442f"/><text x="260" y="151" font-size="16" font-weight="800" fill="#a5442f">449</text>' +
+  '<text x="12" y="186" font-size="9.5" fill="#666">D’après l’AIE (2025) et RTE (2024). 1 TWh = 1 milliard de kWh.</text></g></svg>';
+
+/* ---- Diagramme en barres (données d'entraînement, inventées) : étiquettes, valeurs, max. */
+function barres(titre, axe, lignes, max, pas){
+  var h = 50 + lignes.length * 40, l0 = 82, L = 230;
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 ' + (h + 34) + '"><rect width="340" height="' + (h + 34) + '" fill="#fff"/><g ' + POLICE + '>' +
+    '<text x="10" y="20" font-size="13" font-weight="800" fill="#222">' + titre + '</text>';
+  for(var v = 0; v <= max; v += pas){
+    var x = l0 + L * v / max;
+    s += '<line x1="' + x + '" y1="32" x2="' + x + '" y2="' + h + '" stroke="#ddd"/><text x="' + x + '" y="' + (h + 14) + '" font-size="10.5" font-weight="700" fill="#444" text-anchor="middle">' + v + '</text>';
+  }
+  lignes.forEach(function(li, i){
+    var y = 40 + i * 40;
+    s += '<text x="' + (l0 - 8) + '" y="' + (y + 18) + '" font-size="12.5" font-weight="800" fill="#222" text-anchor="end">' + li[0] + '</text>' +
+      '<rect x="' + l0 + '" y="' + y + '" width="' + (L * li[1] / max) + '" height="26" rx="4" fill="' + (li[2] || '#2a7ab8') + '"/>';
+  });
+  return s + '<line x1="' + l0 + '" y1="32" x2="' + l0 + '" y2="' + h + '" stroke="#222" stroke-width="1.5"/>' +
+    '<text x="' + (l0 + L / 2) + '" y="' + (h + 26) + '" font-size="10.5" font-weight="700" fill="#444" text-anchor="middle">' + axe + '</text></g></svg>';
+}
+var BINOMES = barres('Les tests de 4 binômes', 'bonnes réponses sur 6 images', [['Binôme A', 3], ['Binôme B', 5], ['Binôme C', 4], ['Binôme D', 2]], 6, 1);
+var DOSSIERS = barres('Le jeu de données de Lina', 'nombre de photos', [['lierre', 15, '#2e6b30'], ['trèfle', 16, '#4ea84a'], ['herbe', 3, '#8bc34a'], ['pommier', 15, '#a0522d'], ['figuier', 14, '#6d4c41']], 20, 5);
+
+/* ---- Le jeu de données du professeur (séance 5) : le fond est toujours le même. */
+function vignettes(img, n){ var s = ''; for(var i = 0; i < n; i++) s += '<img src="' + img + '" alt="">'; return s; }
+var JEU_PIEGE = '<div class="jeu-donnees"><div class="ligne"><b>lierre</b>' + vignettes('img/lierre-table.webp', 3) + '</div>' +
+  '<div class="ligne"><b>trèfle</b>' + vignettes('img/trefle-herbe.webp', 3) + '</div></div>';
+
+/* ================================================================== les jeux sur mesure */
+
+/* Le jeu du faussaire et du policier (atelier 1 de la séance 6) : l'élève est le
+   FAUSSAIRE (le générateur). Il compose un billet de 4 symboles ; le policier (le
+   discriminateur) dit OUI ou NON pour chaque case. 2 points en 3 manches ou moins,
+   1 point en 4 manches. */
+var SYMBOLES = ['⭐', '🌙', '❤️', '🔷'];
+var FAUSSAIRE = { type: 'perso', max: 2, rendre: function(zone, fin, o){
+  var cible = o.melanger(SYMBOLES), billet = [-1, -1, -1, -1], bon = [false, false, false, false], manche = 1;
+  zone.innerHTML = '<p class="consigne">🎭 Tu es le <b>faussaire</b>. Fabrique un faux billet : touche une case pour changer son symbole. Le policier dira OUI ou NON pour chaque case.' + o.voix('Tu es le faussaire. Fabrique un faux billet : touche une case pour changer son symbole. Le policier dira oui ou non pour chaque case.') + '</p>' +
+    '<p class="manche">Manche <span class="m">1</span> · chaque symbole sert <b>une seule fois</b></p>' +
+    '<div class="billet">' + [0, 1, 2, 3].map(function(k){ return '<button type="button" data-robot data-c="' + k + '">❔</button>'; }).join('') + '</div>' +
+    '<p class="policier" aria-live="polite"></p>' +
+    '<button type="button" class="btn primaire geant montrer" data-robot>👮 Montrer au policier</button>';
+  var cases = o.$$('.billet button', zone), dire = o.$('.policier', zone);
+  cases.forEach(function(b, k){
+    b.addEventListener('click', function(){
+      if(bon[k]) return; o.son.clic();
+      billet[k] = (billet[k] + 1) % SYMBOLES.length; b.textContent = SYMBOLES[billet[k]]; b.classList.remove('non');
+    });
+  });
+  o.$('.montrer', zone).addEventListener('click', function(){
+    if(billet.indexOf(-1) >= 0){ dire.textContent = 'Remplis les 4 cases d’abord !'; return; }
+    var nb = 0;
+    cases.forEach(function(b, k){
+      bon[k] = SYMBOLES[billet[k]] === cible[k];
+      b.classList.toggle('oui', bon[k]); b.classList.toggle('non', !bon[k]); b.disabled = bon[k];
+      if(bon[k]) nb++;
+    });
+    if(nb === 4){
+      var pts = manche <= 3 ? 2 : manche === 4 ? 1 : 0;
+      o.compter(pts === 2); o.son.bon(); o.$('.montrer', zone).remove();
+      dire.textContent = '👮 « Je ne vois pas la différence : billet VRAI ! »';
+      setTimeout(function(){
+        o.feuille(pts > 0, 'Billet parfait en ' + manche + ' manche' + (manche > 1 ? 's' : '') + ' !',
+          'Toi, le faussaire, tu étais le **générateur** : il fabrique une fausse image. Le policier était le **discriminateur** : il compare aux **vraies photos** et dit « vrai » ou « faux ». À chaque « faux », le générateur **recommence en mieux** : c’est un **GAN**.',
+          function(){ fin(pts); });
+      }, 700);
+    } else {
+      o.son.faux(); dire.textContent = '👮 « FAUX ! » ' + nb + ' case' + (nb > 1 ? 's' : '') + ' sur 4 OUI. Garde les OUI, change les NON.';
+      manche++; o.$('.m', zone).textContent = manche;
+    }
+  });
+} };
+
+/* Le correcteur de tests (séance 4, exercice 5 de la fiche ; évaluation ex. 5 sur
+   d'autres grilles) : l'élève touche les lignes où le modèle s'est trompé, puis choisit
+   le résultat. 2 points par grille : les erreurs, puis le résultat. */
+var GRILLES = [
+  { lignes: [['lierre', 'lierre'], ['trèfle', 'trèfle'], ['pommier', 'pommier'], ['lierre', 'figuier'], ['herbe', 'herbe'], ['figuier', 'figuier']],
+    q: 'Combien de réponses justes ?', choix: ['5 / 6', '1 / 6', '6 / 6'],
+    pourquoi: 'Une seule erreur : le **lierre** pris pour du **figuier**. Ces deux feuilles ont la même forme, seule la taille change. **5 bonnes réponses sur 6**.' },
+  { lignes: [['herbe', 'herbe'], ['trèfle', 'herbe'], ['figuier', 'figuier'], ['pommier', 'pommier'], ['lierre', 'lierre'],
+             ['figuier', 'lierre'], ['trèfle', 'trèfle'], ['herbe', 'herbe'], ['trèfle', 'herbe'], ['pommier', 'pommier']],
+    q: 'Le taux de réussite est de…', choix: ['7 sur 10 = 70 %', '3 sur 10 = 30 %', '10 sur 10 = 100 %'],
+    pourquoi: '3 erreurs sur 10 : **7 bonnes réponses sur 10**, donc **70 %**. Feuilles confondues : le **trèfle** et l’**herbe**, le **figuier** et le **lierre**.' }
+];
+var CORRECTEUR = { type: 'perso', max: 4, rendre: function(zone, fin, o){
+  var n = 0, pts = 0;
+  function grille(){
+    var G = GRILLES[n], choix = {};
+    zone.innerHTML = '<p class="consigne">🧪 Grille de test d’un binôme. Touche <b>toutes les lignes</b> où le modèle s’est <b>trompé</b>. <span class="compte">' + (n + 1) + ' / ' + GRILLES.length + '</span></p>' +
+      '<div class="entete-test"><span>Test</span><span>Vraie feuille</span><span>Réponse</span><span></span></div>' +
+      '<table class="grille-test"><tbody>' + G.lignes.map(function(l, k){
+        return '<tr><td><button type="button" data-robot data-l="' + k + '"><span class="n">' + (k + 1) + '</span><span>' + l[0] + '</span><span>' + l[1] + '</span><span class="m"></span></button></td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<button type="button" class="btn primaire geant valider" data-robot>Vérifier</button>';
+    o.$$('.grille-test button', zone).forEach(function(b){
+      b.addEventListener('click', function(){ o.son.clic(); var k = b.getAttribute('data-l'); choix[k] = !choix[k]; b.classList.toggle('choisi', !!choix[k]); });
+    });
+    o.$('.valider', zone).addEventListener('click', function(){
+      var juste = true;
+      o.$$('.grille-test button', zone).forEach(function(b){
+        var k = b.getAttribute('data-l'), l = G.lignes[k], faux = l[0] !== l[1];
+        if(!!choix[k] !== faux) juste = false;
+        b.disabled = true; b.classList.remove('choisi'); b.classList.add(faux ? 'ko' : 'ok');
+        o.$('.m', b).textContent = faux ? '✘' : '✔';
+      });
+      o.$('.valider', zone).remove();
+      o.compter(juste); if(juste){ pts++; o.son.bon(); } else o.son.faux();
+      var ordre = o.melanger([0, 1, 2]);
+      zone.insertAdjacentHTML('beforeend', '<h2 class="question">' + o.fmt(G.q) + o.voix(G.q) + '</h2><div class="choix">' +
+        ordre.map(function(k){ return '<button type="button" class="btn rep" data-k="' + k + '"><span>' + o.esc(G.choix[k]) + '</span></button>'; }).join('') + '</div>');
+      o.$('.question', zone).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      o.$$('.rep', zone).forEach(function(b){
+        b.addEventListener('click', function(){
+          var bonne = b.getAttribute('data-k') === '0';
+          o.$$('.rep', zone).forEach(function(x){ x.disabled = true; });
+          b.classList.add(bonne ? 'bon' : 'faux'); o.$('.rep[data-k="0"]', zone).classList.add('bon');
+          o.compter(bonne); if(bonne){ pts++; o.son.bon(); } else { o.son.faux(); o.secouer(b); }
+          setTimeout(function(){
+            o.feuille(bonne && juste, bonne && juste ? o.choisir(['Bien corrigé !', 'Exact !', 'Bravo !']) : 'Regarde bien', G.pourquoi,
+              function(){ n++; if(n < GRILLES.length) grille(); else fin(pts); });
+          }, 600);
+        });
+      });
+    });
+  }
+  grille();
+} };
+
+/* La chasse aux inventions (atelier 2 de la séance 6) : l'élève souligne ce qu'il croit
+   inventé, puis vérifie sur une autre source. 1 point par phrase bien jugée. */
+var TEXTE_IA = [
+  { t: 'La Lune tourne autour de la Terre.', faux: false },
+  { t: 'Elle est plus grande que la Terre.', faux: true },
+  { t: 'Elle ne produit pas sa lumière : elle renvoie celle du Soleil.', faux: false },
+  { t: 'Sur la Lune, on entend souffler le vent.', faux: true },
+  { t: 'Des astronautes y ont marché en 1969.', faux: false }
+];
+var CHASSE = { type: 'perso', max: TEXTE_IA.length, rendre: function(zone, fin, o){
+  var choix = {};
+  zone.innerHTML = '<p class="consigne">🔎 Une IA a écrit ce texte. Touche les phrases que tu crois <b>inventées</b>.</p>' +
+    '<div class="texte-ia"><span class="qui">🤖 Ce que l’IA a écrit sur la Lune :</span>' +
+    TEXTE_IA.map(function(p, k){ return '<button type="button" data-robot data-p="' + k + '">' + o.esc(p.t) + '</button>'; }).join('') + '</div>' +
+    '<button type="button" class="btn primaire geant valider" data-robot>📚 Vérifier sur une autre source</button>';
+  o.$$('.texte-ia button', zone).forEach(function(b){
+    b.addEventListener('click', function(){ o.son.clic(); var k = b.getAttribute('data-p'); choix[k] = !choix[k]; b.classList.toggle('choisi', !!choix[k]); });
+  });
+  o.$('.valider', zone).addEventListener('click', function(){
+    var pts = 0;
+    o.$$('.texte-ia button', zone).forEach(function(b){
+      var k = b.getAttribute('data-p'), p = TEXTE_IA[k], juste = !!choix[k] === p.faux;
+      if(juste) pts++;
+      b.disabled = true; b.classList.remove('choisi'); b.classList.add(juste ? 'ok' : 'ko');
+      b.textContent = (p.faux ? '❌ INVENTÉ : ' : '✅ VRAI : ') + p.t;
+    });
+    o.$('.valider', zone).outerHTML = '<div class="fiche-vraie"><b>📚 La vraie fiche (un livre de sciences)</b><br>• La Lune tourne autour de la Terre.<br>• Elle est environ <b>4 fois plus petite</b> que la Terre.<br>• Elle renvoie la lumière du Soleil.<br>• Il n’y a <b>pas d’air</b> : pas de vent, pas de son.<br>• Premiers pas sur la Lune : 1969.</div>';
+    o.compter(pts === TEXTE_IA.length); if(pts === TEXTE_IA.length) o.son.bon(); else o.son.faux();
+    setTimeout(function(){
+      o.feuille(pts === TEXTE_IA.length, pts + ' phrase' + (pts > 1 ? 's' : '') + ' sur ' + TEXTE_IA.length + ' bien jugée' + (pts > 1 ? 's' : ''),
+        'Deux phrases sont **inventées**, mais elles sont **bien écrites** : ce sont des **hallucinations**. Pour les repérer, je **vérifie ailleurs**, sur une autre source.',
+        function(){ fin(pts); });
+    }, 900);
+  });
+} };
+
+/* « Sois le LLM » : le mot le plus probable, et les pourcentages qu'un modèle donnerait. */
+function motSuivant(debut, mots, pourcents){
+  return { type: 'qcm', q: 'Tu es le LLM. Quel mot vient le plus probablement après ?',
+    visuel: { html: '<p class="phrase">« ' + debut + ' <span class="trou">?</span> »</p>' },
+    choix: mots, bon: 0, toujours: true,
+    explication: 'Le LLM calcule : ' + mots.map(function(m, k){ return '« ' + m + ' » ' + pourcents[k] + ' %'; }).join(', ') +
+      '. Il choisit le mot le plus probable… **sans vérifier** si c’est vrai.' };
+}
+
+/* « Que répond le modèle piégé ? » (séance 5 : le modèle a appris le fond). */
+function piege(img, alt, bon, pourquoi){
+  return { type: 'qcm', q: 'Ce modèle a appris avec le jeu de données du dessus. Que **répond-il** devant cette photo ?',
+    visuel: { html: '<div class="jeu-donnees"><div class="ligne"><b>lierre</b>' + vignettes('img/lierre-table.webp', 3) + '</div><div class="ligne"><b>trèfle</b>' +
+      vignettes('img/trefle-herbe.webp', 3) + '</div><div class="ligne"><b>test ?</b><img src="' + img + '" alt="' + alt + '"></div></div>' },
+    choix: [{ ic: '🍀', txt: '« trèfle »' }, { ic: '🌿', txt: '« lierre »' }], bon: bon, fixe: true, grille: true, toujours: true, explication: pourquoi };
+}
+
+var CLASSIQUE = '#2a7ab8', GENERATIVE = '#c8382f';
+
+/* ================================================================== la page */
+
+Jeux.lancer({
+  devoir: 'revision-ia',
+  titre: 'Réviser : l’intelligence artificielle',
+  ic: '🎯',
+  duree: '25 min',
+  facultatif: true,
+
+  /* ---------------------------------------------------------- les 7 leçons à relire */
+  lecons: [
+    { titre: 'Leçon 1A – Deux grandes familles d’IA', ic: '🤖', blocs: [
+      { texte: '📖 **Une intelligence artificielle (IA)** : un programme qui décide tout seul, sans qu’on lui donne la règle.\n📖 **Une IA générative (IAG)** : une IA qui invente quelque chose de nouveau : texte, image, son.' },
+      { texte: 'Une intelligence artificielle est un programme qui **décide tout seul**. On ne lui a pas donné la règle : elle l’a **apprise**.' },
+      { texte: 'L’**IA classique** existe depuis les **années 1950**. Elle **trie**, elle **classe**, elle **reconnaît**. Pour une question, il y a **une seule bonne réponse**.\nL’**IA générative** est plus récente. Elle **invente** du texte, des images, des sons. Pour une même question, **plusieurs réponses** sont possibles.',
+        visuel: { html: '<div class="familles"><div class="cl"><h3>IA classique</h3><ul><li>elle <b>trie</b>, classe, reconnaît</li><li>une seule bonne réponse</li><li>depuis les années 1950</li></ul></div>' +
+          '<div class="ge"><h3>IA générative</h3><ul><li>elle <b>invente</b> : texte, image, son</li><li>plusieurs réponses possibles</li><li>ChatGPT : 2022</li></ul></div></div>' } }
+    ] },
+    { titre: 'Leçon 1B – Le LLM, l’IA qui devine le mot suivant', ic: '💬', blocs: [
+      { texte: '📖 **Un LLM** : une IA générative entraînée sur des textes, qui devine le mot suivant.' },
+      { texte: 'LLM veut dire « **grand modèle de langage** ». C’est une IA générative entraînée avec des **milliards de textes**.',
+        visuel: { html: '<p class="phrase">« Il était une <span class="trou">fois</span> »</p>' } },
+      { texte: 'Quand elle écrit, elle devine à chaque fois le **mot le plus probable** après les précédents.\nElle **ne comprend pas** ce qu’elle dit : elle **calcule**.' }
+    ] },
+    { titre: 'Leçon 2A – Une IA apprend avec des exemples', ic: '🐶', blocs: [
+      { texte: '📖 **Une donnée** : un exemple donné à la machine : ici, une photo.\n📖 **Une étiquette** : le mot qui dit ce que montre la donnée.\n📖 **L’entraînement** : le moment où la machine apprend à partir des exemples.' },
+      { texte: 'On ne programme pas une IA règle par règle. On lui montre **beaucoup d’exemples**.\nL’ensemble de ces exemples s’appelle le **jeu de données**. Sur chaque exemple, un **être humain** pose une **étiquette** qui dit ce que c’est.', visuel: { ic: '🖼️ 🏷️ 🗂️' } },
+      { texte: 'Pendant l’**entraînement**, la machine cherche toute seule **ce qui se ressemble** dans les exemples qui portent la même étiquette.\nAvec **peu** d’exemples, elle se trompe souvent. Avec **beaucoup** d’exemples différents, elle devient plus juste.\nOn **teste** toujours le modèle avec des exemples **nouveaux**, qu’il n’a jamais vus.' }
+    ] },
+    { titre: 'Leçon 3A – Construire un bon jeu de données', ic: '🗂️', blocs: [
+      { texte: '📖 **Un jeu de données** : l’ensemble des exemples rangés et étiquetés.\n📖 **Une arborescence** : un rangement de dossiers en forme d’arbre.\n📖 **Un jeu équilibré** : chaque catégorie a autant d’exemples.' },
+      { texte: 'Pour entraîner une IA à reconnaître des images, on lui montre un **jeu de données**.\nIl doit être **bien rangé** dans des dossiers **nommés correctement**, pour que la machine n’apprenne pas un mauvais mot.\nLes images doivent être assez **grandes**, **éclairées**, **nettes**.', visuel: { ic: '📁 🍀 🌿 🌾 🍎 🍃' } },
+      { texte: 'Un bon jeu de données est **équilibré** : chaque catégorie a à peu près le **même nombre** de photos.\nIl est aussi **varié** : plusieurs plantes différentes, plusieurs endroits, plusieurs lumières…' }
+    ] },
+    { titre: 'Leçon 4A – Entraîner, tester… et ce que ça coûte', ic: '⚙️', blocs: [
+      { texte: '📖 **Un modèle** : ce que la machine a appris après l’entraînement.\n📖 **Un test** : on montre au modèle une image qu’il n’a jamais vue.\n📖 **Le taux de réussite** : le nombre de bonnes réponses sur le nombre d’essais.\n📖 **Un centre de données** : un grand bâtiment rempli d’ordinateurs qui font tourner les IA.' },
+      { texte: 'Avec le jeu de données, l’**entraînement** fabrique un **modèle** : c’est ce que la machine a appris.\nOn **teste** le modèle avec des images **nouvelles** et on compte les bonnes réponses : c’est le **taux de réussite**. Il n’est **jamais de 100 %**.',
+        visuel: { svg: chaine4A(false), alt: 'Jeu de données, entraînement, modèle, test, taux de réussite, puis le centre de données', clair: true } },
+      { texte: 'Quand deux catégories se **ressemblent**, la machine les **confond** : une photo ne montre pas tout, par exemple la **taille réelle** (le lierre et le figuier).' },
+      { texte: 'Les grandes IA s’entraînent pendant des **semaines** dans des **centres de données**, qui consomment beaucoup d’**électricité** et d’**eau** (pour refroidir les ordinateurs).',
+        visuel: { img: 'img/centre-donnees.webp', alt: 'Une salle d’un centre de données : des rangées d’ordinateurs et un tuyau pour le refroidissement', clair: true } },
+      { texte: '📄 Document de la séance 4 : les centres de données du monde consomment **presque autant d’électricité que toute la France** en un an.',
+        visuel: { svg: TWH, alt: 'Diagramme : centres de données du monde 415 TWh, France entière 449 TWh', clair: true } }
+    ] },
+    { titre: 'Leçon 5A – Le biais : la machine apprend ce qu’on lui montre', ic: '🕵️', blocs: [
+      { texte: '📖 **Un biais** : une erreur qui revient toujours, à cause du jeu de données : le modèle donne des résultats faussés.\n📖 **Un contre-exemple** : une photo ajoutée pour casser une fausse règle.\n📖 **Un jeu varié** : des photos avec des fonds et des lumières différents.' },
+      { texte: 'Une IA n’apprend que ce qu’il y a dans son **jeu de données**.\nSi toutes les photos d’une catégorie ont un autre point commun que l’objet, par exemple le **même fond**, la machine apprend ce point commun à la place : c’est un **biais**.',
+        visuel: { html: JEU_PIEGE } },
+      { texte: 'Le biais **ne vient pas de la machine** : il vient des **humains** qui ont construit le jeu de données.\nPour le corriger, on ajoute des **contre-exemples**, on **réentraîne** le modèle, puis on **reteste** avec la même image.',
+        visuel: { img: 'img/schema-biais.webp', alt: 'Avant : le modèle répond « lierre » devant un trèfle sur un mur, à cause du fond. Après les contre-exemples et le réentraînement : « trèfle »', clair: true } }
+    ] },
+    { titre: 'Leçon 6A – L’IA qui invente : créer, inventer, protéger', ic: '🎭', blocs: [
+      { texte: '📖 **Un GAN** : deux IA qui s’affrontent : le générateur fabrique, le discriminateur juge.\n📖 **Une hallucination** : une réponse inventée par une IA, fausse mais bien écrite.\n📖 **Une donnée personnelle** : une information qui permet de reconnaître quelqu’un.\n📖 **La règle du couloir** : « Accepterais-je que ce soit affiché dans le couloir, avec mon nom ? »' },
+      { texte: 'Pour apprendre à créer des images, une IA générative peut utiliser un **GAN** : le **générateur** fabrique une fausse image, le **discriminateur** la compare aux **vraies photos** et dit « vrai » ou « faux », puis le générateur **recommence en mieux**.',
+        visuel: { svg: gan(false), alt: 'Le GAN : le faussaire (générateur) fabrique une image, le policier (discriminateur) la compare aux vraies photos', clair: true } },
+      { texte: 'Une IA générative **ne vérifie rien** : elle peut inventer une réponse fausse mais bien écrite, c’est une **hallucination**. Alors je **vérifie toujours ailleurs**.' },
+      { texte: 'Tout ce que j’écris à une IA est **enregistré par une entreprise** et peut servir à l’entraîner.\nJe ne donne donc **jamais de données personnelles**, ni les miennes ni celles des autres : **nom, adresse, téléphone, photo, mot de passe**.', visuel: { ic: '🔒' } }
+    ] }
+  ],
+
+  missions: [
+
+    /* ---------------------------------------------------------------- 1 : ex. 1 et 2 */
+    { nom: 'Classique ou générative ?', ic: '🎭', accroche: 'Trier les IA, puis jouer au faussaire.',
+      lecon: [
+        { titre: 'Deux familles', visuel: { html: '<div class="familles"><div class="cl"><h3>IA classique</h3><ul><li>elle <b>trie</b>, classe, reconnaît</li><li>une seule bonne réponse</li></ul></div>' +
+            '<div class="ge"><h3>IA générative</h3><ul><li>elle <b>invente</b> : texte, image, son</li><li>plusieurs réponses</li></ul></div></div>' },
+          texte: 'La machine **invente** quelque chose de nouveau ? → IA **générative**.\nElle **trie**, **classe** ou **reconnaît** ? → IA **classique**.' },
+        { titre: 'Le GAN', visuel: { svg: gan(false), alt: 'Le GAN : générateur, image fabriquée, discriminateur, vraies photos', clair: true },
+          texte: 'Le **générateur** fabrique une image.\nLe **discriminateur** la compare aux **vraies photos** : « vrai » ou « faux » ?' }
+      ],
+      jeux: [
+        { type: 'tri', consigne: 'IA classique ou IA générative ?',
+          bacs: [{ nom: 'IA classique', ic: '🔎', couleur: CLASSIQUE }, { nom: 'IA générative', ic: '✨', couleur: GENERATIVE }],
+          cartes: [
+            { txt: 'Elle reconnaît une plante sur une photo', ic: '🌿', bac: 0, pourquoi: 'Elle reconnaît quelque chose qui existe : IA classique.' },
+            { txt: 'Elle écrit un poème sur l’automne', ic: '📝', bac: 1, pourquoi: 'Elle invente un texte nouveau : IA générative.' },
+            { txt: 'Elle trie les photos du téléphone par visage', ic: '🗂️', bac: 0, pourquoi: 'Elle trie et classe : IA classique.' },
+            { txt: 'Elle dessine une affiche à partir d’une phrase', ic: '🎨', bac: 1, pourquoi: 'Elle invente une image : IA générative.' },
+            { txt: 'Elle reconnaît la chanson qui passe', ic: '🎶', bac: 0, pourquoi: 'Elle reconnaît une chanson qui existe déjà : IA classique.' },
+            { txt: 'Elle invente une recette de gâteau', ic: '🍰', bac: 1, pourquoi: 'Elle invente un texte nouveau : IA générative.' },
+            { txt: 'Elle lit le code postal sur une lettre', ic: '✉️', bac: 0, pourquoi: 'Elle reconnaît des chiffres : IA classique.' },
+            { txt: 'Elle fabrique la voix d’un personnage', ic: '🗣️', bac: 1, pourquoi: 'Elle invente un son nouveau : IA générative.' }
+          ] },
+        FAUSSAIRE,
+        { type: 'legende', consigne: 'Le GAN : touche le nom de la case qui clignote.', visuel: { svg: gan(true), alt: 'Schéma du GAN à légender', clair: true },
+          reperes: [{ x: 27.9, y: 27.7, bon: 'le générateur' }, { x: 21.8, y: 49.2, bon: 'l’image fabriquée', haut: true },
+                    { x: 72.1, y: 85.6, bon: 'le discriminateur', haut: true }, { x: 22.9, y: 70.3, bon: 'les vraies photos', haut: true }],
+          leurres: ['le modèle'] },
+        { type: 'ordre', consigne: 'Remets le GAN dans l’ordre.',
+          items: [{ ic: '🎨', txt: 'Le générateur fabrique une image et l’envoie.' }, { ic: '👮', txt: 'Le discriminateur dit : « C’est faux ! »' },
+                  { ic: '🔁', txt: 'Le générateur recommence en mieux.' }, { ic: '✅', txt: 'Le discriminateur ne voit plus la différence : l’image est prête.' }],
+          explication: 'Le générateur et le discriminateur **s’affrontent** jusqu’à ce que la fausse image ressemble aux vraies photos.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 2 : ex. 3 et 4 */
+    { nom: 'Comment une IA apprend', ic: '🗂️', accroche: 'Les mots de l’apprentissage et le schéma.',
+      lecon: [
+        { titre: 'Les mots', visuel: { ic: '🖼️ 🏷️ 🗂️' },
+          texte: 'Une **donnée** : un exemple (une photo).\nUne **étiquette** : le mot qui dit ce que c’est. C’est l’**humain** qui l’écrit.\nLe **jeu de données** : tous les exemples rangés et étiquetés.' },
+        { titre: 'Un bon jeu de données', visuel: { ic: '⚖️' },
+          texte: 'Photos **nettes**, **éclairées**, bien **rangées**.\n**Équilibré** : autant de photos dans chaque catégorie.\n**Varié** : des endroits et des lumières différents.' },
+        { titre: 'De l’entraînement au test', visuel: { svg: chaine4A(false), alt: 'La chaîne de la leçon 4A', clair: true },
+          texte: 'L’**entraînement** fabrique un **modèle**. On le **teste** avec des images nouvelles.' }
+      ],
+      jeux: [
+        { type: 'paires', consigne: 'Relie chaque mot à ce qu’il veut dire.', titres: ['Le mot', 'Ce que ça veut dire'], paires: [
+          ['une donnée', 'un exemple montré à la machine'], ['une étiquette', 'le mot qui dit ce que c’est'],
+          ['un jeu de données', 'tous les exemples rangés ensemble'], ['un jeu équilibré', 'autant de photos par catégorie'],
+          ['l’entraînement', 'le moment où la machine apprend']] },
+        { type: 'tri', consigne: 'Cette photo va dans le jeu de données ?',
+          bacs: [{ nom: 'Je garde', ic: '👍', couleur: '#5fd47a' }, { nom: 'Je supprime', ic: '🗑️', couleur: '#ff7f7f' }],
+          cartes: [
+            { txt: 'Une feuille de figuier nette, en gros plan', ic: '🍃', bac: 0, pourquoi: 'Nette, grande dans l’image : la machine voit la forme.' },
+            { txt: 'Une photo floue où on devine une plante', ic: '🌫️', bac: 1, pourquoi: 'Floue : la machine ne voit pas la forme de la feuille.' },
+            { txt: 'Une feuille minuscule, prise de très loin', ic: '🔭', bac: 1, pourquoi: 'Trop petite dans l’image : on ne sait pas quelle feuille est photographiée.' },
+            { txt: 'Une photo prise dans le noir', ic: '🌑', bac: 1, pourquoi: 'Pas assez éclairée : on ne distingue rien.' },
+            { txt: 'Une feuille de lierre bien éclairée', ic: '🌿', bac: 0, pourquoi: 'Éclairée et nette : elle est utile.' },
+            { txt: 'Un camarade qui pose avec son visage', ic: '🤳', bac: 1, pourquoi: 'On ne photographie QUE des feuilles, jamais de visage.' }
+          ] },
+        { type: 'qcm', q: 'Lis le diagramme. Quel dossier rend ce jeu de données **déséquilibré** ?', visuel: { svg: DOSSIERS, alt: 'Diagramme : lierre 15, trèfle 16, herbe 3, pommier 15, figuier 14 photos', clair: true },
+          choix: [{ ic: '🌾', txt: 'herbe' }, { ic: '🍀', txt: 'trèfle' }, { ic: '🍎', txt: 'pommier' }, { ic: '🍃', txt: 'figuier' }], bon: 0, grille: true,
+          explication: 'L’herbe n’a que **3 photos**, les autres environ 15. La machine verra presque pas l’herbe : il faut **à peu près le même nombre** de photos dans chaque dossier.' },
+        { type: 'legende', consigne: 'Touche le nom de la case qui clignote.', visuel: { svg: chaine4A(true), alt: 'Schéma de la leçon 4A à légender', clair: true },
+          reperes: [{ x: 50, y: 5.1, bon: 'jeu de données' }, { x: 50, y: 19.5, bon: 'entraînement' }, { x: 50, y: 34.0, bon: 'modèle' },
+                    { x: 50, y: 48.4, bon: 'test' }, { x: 50, y: 62.8, bon: 'taux de réussite' }, { x: 50, y: 94.7, bon: 'centre de données', haut: true }],
+          leurres: ['étiquette'] }
+      ] },
+
+    /* ---------------------------------------------------------------- 3 : ex. 5 et 6 */
+    { nom: 'Tester et compter', ic: '🧪', accroche: 'Corriger des grilles, lire un diagramme.',
+      lecon: [
+        { titre: 'Le taux de réussite', visuel: { ic: '✔️ ✔️ ✔️ ✘' },
+          texte: 'Je compte les **bonnes réponses** sur le **nombre d’essais**.\nExemple : 3 bonnes réponses sur 4 essais.\n4 sur 4 → 100 %. 2 sur 4 → 50 %. Le taux n’est **jamais de 100 %** pour de vrai.' },
+        { titre: 'Les centres de données', visuel: { img: 'img/centre-donnees.webp', alt: 'Un centre de données', clair: true },
+          texte: 'Les grandes IA s’entraînent dans des **centres de données** : beaucoup d’**électricité**, et de l’**eau** pour refroidir.' }
+      ],
+      jeux: [
+        CORRECTEUR,
+        { type: 'paires', consigne: 'Le calcul éclair : relie au bon pourcentage.', titres: ['Bonnes réponses', 'Taux'], paires: [
+          ['7 sur 10', '70 %'], ['1 sur 4', '25 %'], ['9 sur 10', '90 %'], ['3 sur 6', '50 %']] },
+        { type: 'qcm', q: 'Lis le diagramme. Combien de bonnes réponses pour le **binôme C** ?', visuel: { svg: BINOMES, alt: 'Diagramme : A 3, B 5, C 4, D 2 bonnes réponses sur 6', clair: true },
+          choix: ['4 sur 6', '5 sur 6', '3 sur 6'], bon: 0, fixe: true,
+          explication: 'Je pars du **binôme C**, je suis la barre jusqu’au bout, puis je lis le nombre en bas : **4**.' },
+        { type: 'qcm', q: 'Lis le diagramme. Quel binôme a le modèle le **plus fiable** ?', visuel: { svg: BINOMES, alt: 'Diagramme des 4 binômes', clair: true },
+          choix: ['Binôme B', 'Binôme A', 'Binôme C', 'Binôme D'], bon: 0, fixe: true, grille: true,
+          explication: 'La barre la plus **longue** : **B**, avec 5 bonnes réponses sur 6. Le plus fiable a le **taux de réussite** le plus grand.' },
+        { type: 'qcm', q: 'Lis le diagramme. Le taux de réussite du **binôme A** est…', visuel: { svg: BINOMES, alt: 'Diagramme des 4 binômes', clair: true },
+          choix: ['3 sur 6 = 50 %', '3 sur 6 = 30 %', '6 sur 3 = 200 %'], bon: 0,
+          explication: 'A : **3 bonnes réponses sur 6**, c’est la **moitié** : **50 %**.' },
+        { type: 'eclair', consigne: 'Vrai ou faux ? Vite !', secondes: 10, items: [
+          { q: 'Un modèle bien entraîné ne se trompe **jamais**.', vrai: false, explication: 'Le taux de réussite n’est jamais de 100 %.' },
+          { q: 'On teste un modèle avec des images **nouvelles**.', vrai: true, explication: 'Sinon, on vérifie seulement qu’il a appris par cœur.' },
+          { q: 'Un centre de données utilise de l’**eau** pour refroidir les ordinateurs.', vrai: true, explication: 'Les ordinateurs chauffent : on les refroidit avec de l’eau.' },
+          { q: 'Entraîner une grande IA prend **quelques secondes** sur un seul ordinateur.', vrai: false, explication: 'Des semaines, avec des milliers d’ordinateurs, dans un centre de données.' },
+          { q: 'Une photo en gros plan montre la **taille réelle** de la feuille.', vrai: false, explication: 'En gros plan, on ne voit pas la taille : le lierre et le figuier se ressemblent.' }
+        ] },
+        { type: 'qcm', q: 'Une appli reconnaît les champignons avec un taux de réussite de **90 %**. Elle dit « comestible ». Je le mange ?',
+          choix: ['Non : sur 10 champignons, elle se trompe environ 1 fois. Je fais vérifier.', 'Oui : 90 %, c’est presque toujours juste.', 'Oui : une IA ne se trompe pas.'], bon: 0,
+          explication: '90 %, ce n’est pas 100 % : **1 erreur sur 10**, et une erreur peut être très grave. On fait vérifier par un **spécialiste** (un pharmacien).' }
+      ] },
+
+    /* ---------------------------------------------------------------- 4 : ex. 7 et 8 */
+    { nom: 'Piège à IA : le biais', ic: '🕵️', accroche: 'Le fond qui trompe la machine.',
+      lecon: [
+        { titre: 'La machine apprend le fond', visuel: { html: JEU_PIEGE },
+          texte: 'Tous les lierres sont **sur la table**, tous les trèfles **dans l’herbe**.\nLa machine apprend « **table = lierre** », « **herbe = trèfle** ». C’est un **biais**.' },
+        { titre: 'Corriger un biais', visuel: { ic: '➕📸 🔁 🧪' },
+          texte: 'Le biais vient des **humains** qui ont fait le jeu de données.\nOn ajoute des **contre-exemples**, on **réentraîne**, puis on **reteste**.' }
+      ],
+      jeux: [
+        piege('img/trefle-table.webp', 'Un trèfle posé sur la table', 1, 'Le modèle a appris « **table = lierre** » : devant un trèfle sur la table, il répond « **lierre** ». Faux !'),
+        piege('img/lierre-herbe.webp', 'Une feuille de lierre dans l’herbe', 0, 'Le modèle regarde le **fond** : de l’herbe, donc « **trèfle** »… alors que c’est du lierre.'),
+        piege('img/table-seule.webp', 'La table, sans aucune feuille', 1, 'Il n’y a **aucune feuille** ! Mais le modèle voit la table et répond « **lierre** » : il a appris le fond, pas la feuille.'),
+        { type: 'tri', consigne: 'Pour casser la fausse règle « table = lierre, herbe = trèfle », cette photo est…',
+          bacs: [{ nom: 'Un contre-exemple utile', ic: '✅', couleur: '#5fd47a' }, { nom: 'Inutile', ic: '❌', couleur: '#9aa6b8' }],
+          cartes: [
+            { txt: 'Lierre dans l’herbe', img: 'img/lierre-herbe.webp', bac: 0, pourquoi: 'Du lierre sur un fond « trèfle » : il casse la fausse règle.' },
+            { txt: 'Lierre sur la table', img: 'img/lierre-table.webp', bac: 1, pourquoi: 'Le modèle en a déjà plein : elle renforce la fausse règle.' },
+            { txt: 'Trèfle sur la table', img: 'img/trefle-table.webp', bac: 0, pourquoi: 'Du trèfle sur un fond « lierre » : il casse la fausse règle.' },
+            { txt: 'Trèfle dans l’herbe', img: 'img/trefle-herbe.webp', bac: 1, pourquoi: 'Même fond que toutes les autres : elle ne corrige rien.' }
+          ] },
+        { type: 'ordre', consigne: 'Remets la correction d’un biais dans l’ordre.',
+          items: [{ ic: '🔍', txt: 'Repérer l’erreur qui revient toujours' }, { ic: '➕', txt: 'Ajouter des contre-exemples' },
+                  { ic: '⚙️', txt: 'Réentraîner le modèle' }, { ic: '🧪', txt: 'Retester avec la même photo' }] },
+        { type: 'qcm', q: '📄 **Document** : une IA doit reconnaître les vélos et les trottinettes. Tous les vélos sont photographiés **sur la route**, toutes les trottinettes **sur le trottoir**. Devant un vélo sur le trottoir, elle répond « trottinette ». Qu’a-t-elle appris ?',
+          visuel: { ic: '🚲🛣️   🛴🚶' },
+          choix: ['Le fond : route = vélo, trottoir = trottinette', 'La forme des roues', 'La couleur du vélo'], bon: 0,
+          explication: 'Elle a appris le **fond** de l’image à la place de l’objet.' },
+        { type: 'qcm', q: 'Comment s’appelle cette erreur ?', choix: ['un biais', 'une panne', 'une hallucination'], bon: 0, fixe: true, grille: true,
+          explication: 'Une erreur qui revient toujours, à cause du **jeu de données** : un **biais**. (Une hallucination, c’est une IA générative qui invente.)' },
+        { type: 'qcm', q: 'Pour corriger l’IA des vélos, que faut-il faire ?',
+          choix: ['Ajouter des vélos sur le trottoir et des trottinettes sur la route, puis réentraîner', 'Ajouter encore des vélos sur la route', 'Changer d’ordinateur'], bon: 0,
+          explication: 'On ajoute des **contre-exemples** (les mêmes objets sur l’autre fond), puis on **réentraîne** et on **reteste**.' },
+        { type: 'eclair', consigne: 'Vrai ou faux ?', secondes: 0, items: [
+          { q: 'Un biais vient d’une **panne** de l’ordinateur.', vrai: false, explication: 'Il vient des humains qui ont construit le jeu de données.' },
+          { q: 'Une IA peut répéter les **erreurs des humains**.', vrai: true, explication: 'Elle apprend ce qu’on lui montre, erreurs comprises.' },
+          { q: 'Une IA peut répondre juste pour une **mauvaise raison**.', vrai: true, explication: 'Exemple : « main = figuier ». Elle répond « figuier » parce qu’elle voit une main.' },
+          { q: 'Le **fond** d’une photo ne compte jamais.', vrai: false, explication: 'La machine apprend tout ce qu’elle voit, le fond aussi.' }
+        ] },
+        { type: 'qcm', q: '📄 **Document** : en 2016, des chercheurs ont entraîné une IA avec des loups **toujours dans la neige** et des huskys **sans neige**. Elle répondait « loup » dès qu’il y avait de la neige, même devant un husky. Sur quoi s’appuyait-elle ?',
+          visuel: { ic: '🐺❄️  🐕' },
+          choix: ['Sur la neige, le fond de l’image', 'Sur les oreilles de l’animal', 'Sur la couleur des yeux'], bon: 0,
+          explication: 'Sur la **neige** : le fond. Pour corriger : des **loups sans neige** et des **huskys dans la neige**.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 5 : ex. 9 et 10 */
+    { nom: 'Je fais attention', ic: '🔒', accroche: 'Mes données, et l’IA qui invente.',
+      lecon: [
+        { titre: 'La règle du couloir', visuel: { ic: '🔒' },
+          texte: 'Avant d’écrire à une IA : « **Accepterais-je que ce soit affiché dans le couloir, avec mon nom ?** » Si c’est non, je ne l’écris pas.\nJamais : **nom, adresse, téléphone, photo, mot de passe**.' },
+        { titre: 'L’hallucination', visuel: { ic: '🤖💭❌' },
+          texte: 'L’IA générative devine les mots **les plus probables**. Elle **ne vérifie rien**.\nElle peut **inventer** une réponse fausse mais bien écrite : une **hallucination**.\nJe **vérifie ailleurs**.' }
+      ],
+      jeux: [
+        { type: 'tri', consigne: 'Je peux l’écrire à une IA générative ?',
+          bacs: [{ nom: 'Je peux', ic: '✅', couleur: '#5fd47a' }, { nom: 'Je ne peux pas', ic: '🚫', couleur: '#ff7f7f' }],
+          cartes: [
+            { txt: '« Explique-moi comment les plantes fabriquent leur nourriture. »', ic: '🌱', bac: 0, pourquoi: 'Aucune donnée personnelle : je peux.' },
+            { txt: '« Mon code de l’ENT, c’est… »', ic: '🔑', bac: 1, pourquoi: 'Un mot de passe ou un code ne se donne jamais.' },
+            { txt: '« Voici la photo de mon frère, ajoute-lui des lunettes. »', ic: '📸', bac: 1, pourquoi: 'La photo de quelqu’un, c’est une donnée personnelle, et ce n’est pas la mienne.' },
+            { txt: '« Donne-moi des idées de cadeau pour un ami. »', ic: '🎁', bac: 0, pourquoi: 'Personne n’est reconnaissable : je peux.' },
+            { txt: '« Voici le numéro de téléphone de ma mère. »', ic: '📞', bac: 1, pourquoi: 'Un numéro de téléphone permet de reconnaître quelqu’un.' },
+            { txt: '« Fais-moi réviser les tables de multiplication. »', ic: '✖️', bac: 0, pourquoi: 'Rien de personnel : je peux.' },
+            { txt: '« J’habite au 5 rue des Peupliers, quel bus prendre ? »', ic: '🏠', bac: 1, pourquoi: 'Mon adresse est une donnée personnelle : règle du couloir !' },
+            { txt: '« Corrige les fautes de mon texte sur les dinosaures. »', ic: '🦖', bac: 0, pourquoi: 'Un texte sur les dinosaures ne dit rien de moi : je peux.' }
+          ] },
+        { type: 'qcm', q: 'Pourquoi ne faut-il pas écrire son adresse à une IA ?',
+          choix: ['Ce que j’écris est enregistré par une entreprise et peut servir à entraîner l’IA.', 'L’IA ne sait pas lire les adresses.', 'Ça ne pose aucun problème.'], bon: 0,
+          explication: 'Ce que j’écris **sort de mon téléphone** : c’est **enregistré** par une entreprise.' },
+        CHASSE,
+        motSuivant('Le premier homme sur la Lune s’appelait Neil', ['Armstrong', 'Martin', 'Durand'], [92, 3, 2]),
+        { type: 'qcm', q: 'Une IA affirme avec assurance : « Ton collège a 300 ans. » Tu veux le mettre dans ton exposé. Que fais-tu ?',
+          choix: ['Je vérifie sur une autre source, par exemple le site du collège.', 'Je recopie : l’IA a l’air sûre d’elle.', 'Je redemande à la même IA.'], bon: 0,
+          explication: 'L’IA devine les mots probables, elle **ne vérifie rien** : elle a pu **inventer** (une hallucination). Je **vérifie ailleurs**.' },
+        { type: 'qcm', q: 'Une **fausse photo** d’un élève, fabriquée par une IA, circule sur les téléphones de la classe. Que fais-tu ?',
+          choix: ['Je ne la partage pas, je préviens un adulte et je la signale (3018).', 'Je la partage : c’est drôle.', 'Je la garde pour plus tard.'], bon: 0,
+          explication: 'C’est l’image d’une personne utilisée **sans son accord**, et tout le monde peut y croire : ça peut **blesser** ou **harceler**. Le **3018** aide les jeunes.' },
+        { type: 'paires', consigne: 'Le grand mélange : relie chaque mot.', titres: ['Le mot', 'Ce que ça veut dire'], paires: [
+          ['une hallucination', 'une réponse inventée, bien écrite'], ['une donnée personnelle', 'elle permet de reconnaître quelqu’un'],
+          ['un biais', 'une erreur qui vient du jeu de données'], ['un GAN', 'deux IA : l’une fabrique, l’autre juge'], ['un LLM', 'il devine le mot suivant']] }
+      ] }
+  ]
+});
+</script>
+</body>
+</html>

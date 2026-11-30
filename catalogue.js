@@ -58,6 +58,18 @@ window.CLASSES_MAISON = ['6e', '5e', '4e', '3e'];
 
 window.TRAVAUX = [
   {
+    id: 'revision-ia',
+    titre: 'Réviser : l’intelligence artificielle',
+    ic: '🎯',
+    matiere: 'Technologie',
+    niveaux: [],
+    facultatif: true,
+    duree: '25 min',
+    resume: 'Avant l’évaluation : relire les 7 leçons, puis jouer au faussaire, corriger des grilles de test, piéger une IA avec le fond et chasser les inventions.',
+    url: 'https://gregoirelecossois.github.io/travaux-maison/revision-ia/',
+    etapes: ['Classique ou générative ?', 'Comment une IA apprend', 'Tester et compter', 'Piège à IA : le biais', 'Je fais attention']
+  },
+  {
     id: 'revision-voir-entendre',
     titre: 'Réviser : voir et entendre',
     ic: '🎯',
