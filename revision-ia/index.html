@@ -217,6 +217,31 @@ function vignettes(img, n){ var s = ''; for(var i = 0; i < n; i++) s += '<img sr
 var JEU_PIEGE = '<div class="jeu-donnees"><div class="ligne"><b>lierre</b>' + vignettes('img/lierre-table.webp', 3) + '</div>' +
   '<div class="ligne"><b>trèfle</b>' + vignettes('img/trefle-herbe.webp', 3) + '</div></div>';
 
+/* ---- Petites scènes dessinées pour les contre-exemples (un objet + un fond).
+   Utilisées comme images de choix (data:image/svg+xml) et dans les jeux de données. */
+var FONDS = {
+  canape: '<rect width="120" height="90" fill="#f3e6d3"/><rect x="10" y="34" width="100" height="34" rx="10" fill="#9b6342"/><rect x="4" y="48" width="18" height="34" rx="6" fill="#7f4f33"/><rect x="98" y="48" width="18" height="34" rx="6" fill="#7f4f33"/><rect x="16" y="58" width="88" height="22" rx="5" fill="#b57a55"/>',
+  herbe: '<rect width="120" height="90" fill="#8fd17e"/><g stroke="#4f9a3f" stroke-width="2" stroke-linecap="round"><path d="M10 80l3-9M24 86l-2-10M40 78l3-8M58 86l2-9M76 80l-3-9M92 86l2-10M108 79l-2-8M16 30l2-8M34 20l-2-8M88 26l2-8M104 14l-2-8M66 12l2-8"/></g>',
+  parquet: '<rect width="120" height="90" fill="#dba56b"/><g stroke="#b47a40" stroke-width="2"><path d="M0 22h120M0 45h120M0 68h120M30 0v22M80 22v23M50 45v23M100 45v23M20 68v22M70 68v22"/></g>',
+  eau: '<rect width="120" height="90" fill="#5ea9da"/><g fill="none" stroke="#e6f4fd" stroke-width="2.5" stroke-linecap="round"><path d="M8 20q8-6 16 0t16 0M70 14q8-6 16 0t16 0M14 76q8-6 16 0t16 0M74 82q8-6 16 0t16 0"/></g>',
+  paille: '<rect width="120" height="90" fill="#f1d27a"/><g stroke="#c49a2c" stroke-width="2" stroke-linecap="round"><path d="M8 14l14 5M30 8l12-4M78 10l16 4M100 20l12-6M10 78l16-6M34 84l12 3M80 80l14-6M100 70l14 4M6 46l10 3M106 44l10-4"/></g>'
+};
+function scene(fond, objet){
+  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">' + FONDS[fond] +
+    '<text x="60" y="62" font-size="44" text-anchor="middle">' + objet + '</text></svg>');
+}
+function jeuDeDonnees(lignes){
+  return '<div class="jeu-donnees">' + lignes.map(function(l){
+    return '<div class="ligne"><b>' + l[0] + '</b>' + [0, 1, 2].map(function(){ return '<img src="' + scene(l[2], l[1]) + '" alt="' + l[0] + '">'; }).join('') + '</div>';
+  }).join('') + '</div>';
+}
+/* Un tour « quel est le contre-exemple ? » : le jeu de données, puis 2 images. */
+function contreExemple(q, lignes, bonne, mauvaise, explication){
+  return { type: 'qcm', q: q, visuel: { html: jeuDeDonnees(lignes) },
+    choix: [{ img: scene(bonne[0], bonne[1]), txt: bonne[2] }, { img: scene(mauvaise[0], mauvaise[1]), txt: mauvaise[2] }],
+    bon: 0, grille: true, toujours: true, explication: explication };
+}
+
 /* ================================================================== les jeux sur mesure */
 
 /* Le jeu du faussaire et du policier (atelier 1 de la séance 6) : l'élève est le
@@ -576,7 +601,7 @@ Jeux.lancer({
           ['une donnée', 'un exemple montré à la machine'], ['une étiquette', 'le mot qui dit ce que c’est'],
           ['un jeu de données', 'tous les exemples rangés ensemble'], ['un jeu équilibré', 'autant de photos par catégorie'],
           ['l’entraînement', 'le moment où la machine apprend']] },
-        { type: 'tri', consigne: 'Cette photo va dans le jeu de données ?',
+        { type: 'tri', consigne: 'On entraîne une IA à reconnaître des **plantes**. Cette photo va dans le jeu de données ?',
           bacs: [{ nom: 'Je garde', ic: '👍', couleur: '#5fd47a' }, { nom: 'Je supprime', ic: '🗑️', couleur: '#ff7f7f' }],
           cartes: [
             { txt: 'Une feuille de figuier nette, en gros plan', ic: '🍃', bac: 0, pourquoi: 'Nette, grande dans l’image : la machine voit la forme.' },
@@ -584,7 +609,7 @@ Jeux.lancer({
             { txt: 'Une feuille minuscule, prise de très loin', ic: '🔭', bac: 1, pourquoi: 'Trop petite dans l’image : on ne sait pas quelle feuille est photographiée.' },
             { txt: 'Une photo prise dans le noir', ic: '🌑', bac: 1, pourquoi: 'Pas assez éclairée : on ne distingue rien.' },
             { txt: 'Une feuille de lierre bien éclairée', ic: '🌿', bac: 0, pourquoi: 'Éclairée et nette : elle est utile.' },
-            { txt: 'Un camarade qui pose avec son visage', ic: '🤳', bac: 1, pourquoi: 'On ne photographie QUE des feuilles, jamais de visage.' }
+            { txt: 'Un camarade qui pose avec son visage', ic: '🤳', bac: 1, pourquoi: 'On veut des plantes : pas de personne sur la photo. Et un visage est une donnée personnelle.' }
           ] },
         { type: 'qcm', q: 'Lis le diagramme. Quel dossier rend ce jeu de données **déséquilibré** ?', visuel: { svg: DOSSIERS, alt: 'Diagramme : lierre 15, trèfle 16, herbe 3, pommier 15, figuier 14 photos', clair: true },
           choix: [{ ic: '🌾', txt: 'herbe' }, { ic: '🍀', txt: 'trèfle' }, { ic: '🍎', txt: 'pommier' }, { ic: '🍃', txt: 'figuier' }], bon: 0, grille: true,
@@ -643,14 +668,15 @@ Jeux.lancer({
         piege('img/trefle-table.webp', 'Un trèfle posé sur la table', 1, 'Le modèle a appris « **table = lierre** » : devant un trèfle sur la table, il répond « **lierre** ». Faux !'),
         piege('img/lierre-herbe.webp', 'Une feuille de lierre dans l’herbe', 0, 'Le modèle regarde le **fond** : de l’herbe, donc « **trèfle** »… alors que c’est du lierre.'),
         piege('img/table-seule.webp', 'La table, sans aucune feuille', 1, 'Il n’y a **aucune feuille** ! Mais le modèle voit la table et répond « **lierre** » : il a appris le fond, pas la feuille.'),
-        { type: 'tri', consigne: 'Pour casser la fausse règle « table = lierre, herbe = trèfle », cette photo est…',
-          bacs: [{ nom: 'Un contre-exemple utile', ic: '✅', couleur: '#5fd47a' }, { nom: 'Inutile', ic: '❌', couleur: '#9aa6b8' }],
-          cartes: [
-            { txt: 'Lierre dans l’herbe', img: 'img/lierre-herbe.webp', bac: 0, pourquoi: 'Du lierre sur un fond « trèfle » : il casse la fausse règle.' },
-            { txt: 'Lierre sur la table', img: 'img/lierre-table.webp', bac: 1, pourquoi: 'Le modèle en a déjà plein : elle renforce la fausse règle.' },
-            { txt: 'Trèfle sur la table', img: 'img/trefle-table.webp', bac: 0, pourquoi: 'Du trèfle sur un fond « lierre » : il casse la fausse règle.' },
-            { txt: 'Trèfle dans l’herbe', img: 'img/trefle-herbe.webp', bac: 1, pourquoi: 'Même fond que toutes les autres : elle ne corrige rien.' }
-          ] },
+        contreExemple('Voici un jeu de données. Regarde bien le **fond**. Quelle image faut-il **ajouter** pour casser la fausse règle ?',
+          [['chat', '🐱', 'canape'], ['chien', '🐶', 'herbe']], ['canape', '🐶', 'un chien sur le canapé'], ['herbe', '🐶', 'un chien dans l’herbe'],
+          'Tous les chats sont sur le canapé, tous les chiens dans l’herbe : la machine risque d’apprendre « canapé = chat ». Un **chien sur le canapé** casse cette fausse règle : c’est un **contre-exemple**.'),
+        contreExemple('Un autre jeu de données. Quelle image est un **contre-exemple** ?',
+          [['foot', '⚽', 'herbe'], ['basket', '🏀', 'parquet']], ['parquet', '⚽', 'un ballon de foot sur le parquet'], ['parquet', '🏀', 'un ballon de basket sur le parquet'],
+          'Fausse règle : « parquet = basket ». Un **ballon de foot sur le parquet** la casse. Un ballon de basket sur le parquet, la machine en a déjà plein : il ne corrige rien.'),
+        contreExemple('Et ici ? Quelle image faut-il **ajouter** ?',
+          [['canard', '🦆', 'eau'], ['poule', '🐔', 'paille']], ['paille', '🦆', 'un canard sur la paille'], ['eau', '🦆', 'un canard sur l’eau'],
+          'Fausse règle : « eau = canard ». Un **canard sur la paille** la casse. On peut aussi ajouter une poule… ailleurs que sur la paille !'),
         { type: 'ordre', consigne: 'Remets la correction d’un biais dans l’ordre.',
           items: [{ ic: '🔍', txt: 'Repérer l’erreur qui revient toujours' }, { ic: '➕', txt: 'Ajouter des contre-exemples' },
                   { ic: '⚙️', txt: 'Réentraîner le modèle' }, { ic: '🧪', txt: 'Retester avec la même photo' }] },
@@ -700,7 +726,7 @@ Jeux.lancer({
           choix: ['Ce que j’écris est enregistré par une entreprise et peut servir à entraîner l’IA.', 'L’IA ne sait pas lire les adresses.', 'Ça ne pose aucun problème.'], bon: 0,
           explication: 'Ce que j’écris **sort de mon téléphone** : c’est **enregistré** par une entreprise.' },
         CHASSE,
-        motSuivant('Le premier homme sur la Lune s’appelait Neil', ['Armstrong', 'Martin', 'Durand'], [92, 3, 2]),
+        motSuivant('Il fait froid, je mets mon', ['manteau', 'maillot de bain', 'assiette'], [86, 2, 1]),
         { type: 'qcm', q: 'Une IA affirme avec assurance : « Ton collège a 300 ans. » Tu veux le mettre dans ton exposé. Que fais-tu ?',
           choix: ['Je vérifie sur une autre source, par exemple le site du collège.', 'Je recopie : l’IA a l’air sûre d’elle.', 'Je redemande à la même IA.'], bon: 0,
           explication: 'L’IA devine les mots probables, elle **ne vérifie rien** : elle a pu **inventer** (une hallucination). Je **vérifie ailleurs**.' },
