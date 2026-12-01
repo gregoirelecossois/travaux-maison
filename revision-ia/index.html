@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="../commun/jeux.css">
 <style>
   /* Les schémas en colonne restent entiers (pas de réduction en hauteur). */
-  .schema .visuel svg,.visuel.long svg{max-height:none}
+  .schema .visuel svg,.cases-schema .visuel svg,.visuel.long svg{max-height:none}
   .familles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;width:100%;background:#fff}
   .familles div{border-radius:12px;padding:10px;border:3px solid;font-size:.9rem;line-height:1.35;color:#222}
   .familles h3{margin:0 0 6px;font-family:var(--titre);font-size:1.05rem;line-height:1.15}
@@ -75,6 +75,23 @@
   .fiche-vraie{background:#e8f3fb;color:#123;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-weight:700;line-height:1.5}
   .fiche-vraie b{font-family:var(--titre);color:#1351a8}
   .aide{color:var(--doux);font-weight:700;font-size:.95rem;line-height:1.4}
+  /* Glisser les noms dans les cases du schéma */
+  .cases-schema{position:relative;margin-bottom:16px}
+  .cases-schema .depot{position:absolute;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;
+    border-radius:10px;border:3px solid transparent;transition:background .15s,border-color .15s}
+  .cases-schema .depot.survol{border-color:var(--soleil);background:rgba(255,209,102,.35)}
+  .cases-schema .depot.attend{border-color:var(--soleil);animation:pulse 1s infinite}
+  .cases-schema .depot.pose{background:#d6f5de;border-color:#1c7a35;color:#0c4d1f;font-weight:900;font-size:.9rem;line-height:1.1;text-align:center;padding:0 4px}
+  .cases-schema .depot.non{border-color:var(--ko);background:rgba(255,127,127,.35)}
+  .etiquettes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .etiquettes .etiq{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:999px;border:2px solid var(--trait-fort);
+    background:var(--carte);color:var(--encre);font:inherit;font-weight:800;font-size:1rem;padding:12px 16px;min-height:52px}
+  .etiquettes .etiq.choisi{border-color:var(--soleil);background:color-mix(in srgb,var(--soleil) 22%,var(--carte))}
+  .etiquettes .etiq.faux{border-color:var(--ko)}
+  .etiquettes .etiq.parti{opacity:.25}
+  .fantome{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-70%) scale(1.08);border-radius:999px;border:2px solid var(--soleil);
+    background:var(--carte);color:var(--encre);font-weight:800;font-size:1rem;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -337,6 +354,97 @@ var CHASSE = { type: 'perso', max: TEXTE_IA.length, rendre: function(zone, fin, 
   });
 } };
 
+/* Glisser les noms dans les cases d'un schéma (à la place de « touche le nom de la case
+   qui clignote »). On glisse l'étiquette avec le doigt sur la case ; on peut aussi toucher
+   l'étiquette, puis la case. 1 point par case réussie du premier coup, comme le jeu de
+   légende du moteur. cases : rectangles en % du schéma (x = bord gauche, y = milieu). */
+function glisser(j){
+  return { type: 'perso', max: j.cases.length, rendre: function(zone, fin, o){
+    var noms = o.melanger(j.cases.map(function(c){ return c.bon; }).concat(j.leurres || []));
+    var rate = {}, pts = 0, restant = j.cases.length, choisi = null, fantome = null, survol = null;
+    zone.innerHTML = '<p class="consigne">' + o.fmt(j.consigne) + o.voix(j.consigne) + '</p>' +
+      '<div class="cases-schema">' + o.visuel(j.visuel) + j.cases.map(function(c, k){
+        return '<div class="depot" data-robot data-c="' + k + '" style="left:' + c.x + '%;top:' + c.y + '%;width:' + c.l + '%;height:' + c.h + '%"></div>';
+      }).join('') + '</div>' +
+      '<p class="aide">✋ Glisse chaque nom dans sa case. Attention : un nom est en trop !</p>' +
+      '<div class="etiquettes">' + noms.map(function(t){ return '<button type="button" class="etiq" data-robot data-t="' + o.esc(t) + '">' + o.esc(t) + '</button>'; }).join('') + '</div>';
+    var depots = o.$$('.depot', zone);
+
+    function oublier(){ if(choisi) choisi.classList.remove('choisi'); choisi = null; depots.forEach(function(x){ x.classList.remove('attend'); }); }
+    function poser(b, d){
+      if(d.classList.contains('pose')) return;
+      var k = +d.getAttribute('data-c'), c = j.cases[k], t = b.getAttribute('data-t');
+      oublier();
+      if(t === c.bon){
+        o.son.bon(); o.compter(!rate[k]); if(!rate[k]) pts++;
+        d.classList.add('pose'); d.textContent = t; d.removeAttribute('data-robot'); b.remove(); restant--;
+        if(restant === 0){
+          o.$$('.etiq', zone).forEach(function(x){ x.disabled = true; x.removeAttribute('data-robot'); });
+          setTimeout(function(){
+            var tout = pts === j.cases.length;
+            o.feuille(tout, tout ? 'Tout juste du premier coup !' : pts + ' case' + (pts > 1 ? 's' : '') + ' sur ' + j.cases.length + ' du premier coup',
+              j.explication, function(){ fin(pts); });
+          }, 700);
+        }
+      } else {
+        o.son.faux(); if(!rate[k]) o.compter(false); rate[k] = true;
+        b.classList.remove('parti'); b.classList.add('faux'); o.secouer(b); d.classList.add('non');
+        setTimeout(function(){ b.classList.remove('faux'); d.classList.remove('non'); }, 600);
+      }
+    }
+    function sousLeDoigt(x, y){
+      var el = document.elementFromPoint(x, y);
+      return el && el.closest ? el.closest('.depot:not(.pose)') : null;
+    }
+
+    o.$$('.etiq', zone).forEach(function(b){
+      var x0 = null, y0 = 0, glisse = false;
+      b.addEventListener('pointerdown', function(e){
+        if(b.disabled) return;
+        x0 = e.clientX; y0 = e.clientY; glisse = false;
+        try { b.setPointerCapture(e.pointerId); } catch(err){}
+      });
+      b.addEventListener('pointermove', function(e){
+        if(x0 === null) return;
+        if(!glisse && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 10) return;
+        if(!glisse){
+          glisse = true; oublier();
+          fantome = document.createElement('div'); fantome.className = 'fantome'; fantome.textContent = b.getAttribute('data-t');
+          document.body.appendChild(fantome); b.classList.add('parti');
+        }
+        fantome.style.left = e.clientX + 'px'; fantome.style.top = e.clientY + 'px';
+        var d = sousLeDoigt(e.clientX, e.clientY);
+        if(d !== survol){ if(survol) survol.classList.remove('survol'); survol = d; if(d) d.classList.add('survol'); }
+      });
+      function lacher(e){
+        if(x0 === null) return;
+        x0 = null;
+        if(!glisse) return;
+        if(fantome){ fantome.remove(); fantome = null; }
+        if(survol) survol.classList.remove('survol');
+        survol = null;
+        var d = e.type === 'pointerup' ? sousLeDoigt(e.clientX, e.clientY) : null;
+        b.dataset.glisse = '1'; setTimeout(function(){ delete b.dataset.glisse; }, 400);
+        if(d) poser(b, d); else b.classList.remove('parti');
+      }
+      b.addEventListener('pointerup', lacher);
+      b.addEventListener('pointercancel', lacher);
+      /* Sans glisser : toucher l'étiquette, puis la case. */
+      b.addEventListener('click', function(){
+        if(b.dataset.glisse || b.disabled) return;
+        o.son.clic();
+        if(choisi === b){ oublier(); return; }
+        oublier(); choisi = b; b.classList.add('choisi');
+        depots.forEach(function(x){ x.classList.toggle('attend', !x.classList.contains('pose')); });
+      });
+    });
+    depots.forEach(function(d){
+      d.addEventListener('click', function(){ if(choisi) poser(choisi, d); });
+    });
+  } };
+}
+
+
 /* « Sois le LLM » : le mot le plus probable, et les pourcentages qu'un modèle donnerait. */
 function motSuivant(debut, mots, pourcents){
   return { type: 'qcm', q: 'Tu es le LLM. Quel mot vient le plus probablement après ?',
@@ -441,10 +549,12 @@ Jeux.lancer({
             { txt: 'Elle fabrique la voix d’un personnage', ic: '🗣️', bac: 1, pourquoi: 'Elle invente un son nouveau : IA générative.' }
           ] },
         FAUSSAIRE,
-        { type: 'legende', consigne: 'Le GAN : touche le nom de la case qui clignote.', visuel: { svg: gan(true), alt: 'Schéma du GAN à légender', clair: true },
-          reperes: [{ x: 27.9, y: 27.7, bon: 'le générateur' }, { x: 21.8, y: 49.2, bon: 'l’image fabriquée', haut: true },
-                    { x: 72.1, y: 85.6, bon: 'le discriminateur', haut: true }, { x: 22.9, y: 70.3, bon: 'les vraies photos', haut: true }],
-          leurres: ['le modèle'] },
+        glisser({ consigne: 'Le GAN : glisse chaque nom dans la bonne case.', visuel: { svg: gan(true), alt: 'Schéma du GAN à légender', clair: true },
+          /* cases du schéma gan() (viewBox 340 × 390), un peu agrandies pour le doigt */
+          cases: [{ x: 8.2, y: 27.7, l: 39.4, h: 9, bon: 'le générateur' }, { x: 1, y: 49.2, l: 41.4, h: 9, bon: 'l’image fabriquée' },
+                  { x: 51.8, y: 85.6, l: 40.6, h: 9, bon: 'le discriminateur' }, { x: 2.7, y: 70.3, l: 40.6, h: 9, bon: 'les vraies photos' }],
+          leurres: ['le modèle'],
+          explication: 'Le **générateur** (le faussaire) fabrique l’**image**. Le **discriminateur** (le policier) la compare aux **vraies photos**. « le modèle » était en trop.' }),
         { type: 'ordre', consigne: 'Remets le GAN dans l’ordre.',
           items: [{ ic: '🎨', txt: 'Le générateur fabrique une image et l’envoie.' }, { ic: '👮', txt: 'Le discriminateur dit : « C’est faux ! »' },
                   { ic: '🔁', txt: 'Le générateur recommence en mieux.' }, { ic: '✅', txt: 'Le discriminateur ne voit plus la différence : l’image est prête.' }],
