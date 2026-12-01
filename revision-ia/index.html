@@ -589,10 +589,13 @@ Jeux.lancer({
         { type: 'qcm', q: 'Lis le diagramme. Quel dossier rend ce jeu de données **déséquilibré** ?', visuel: { svg: DOSSIERS, alt: 'Diagramme : lierre 15, trèfle 16, herbe 3, pommier 15, figuier 14 photos', clair: true },
           choix: [{ ic: '🌾', txt: 'herbe' }, { ic: '🍀', txt: 'trèfle' }, { ic: '🍎', txt: 'pommier' }, { ic: '🍃', txt: 'figuier' }], bon: 0, grille: true,
           explication: 'L’herbe n’a que **3 photos**, les autres environ 15. La machine verra presque pas l’herbe : il faut **à peu près le même nombre** de photos dans chaque dossier.' },
-        { type: 'legende', consigne: 'Touche le nom de la case qui clignote.', visuel: { svg: chaine4A(true), alt: 'Schéma de la leçon 4A à légender', clair: true },
-          reperes: [{ x: 50, y: 5.1, bon: 'jeu de données' }, { x: 50, y: 19.5, bon: 'entraînement' }, { x: 50, y: 34.0, bon: 'modèle' },
-                    { x: 50, y: 48.4, bon: 'test' }, { x: 50, y: 62.8, bon: 'taux de réussite' }, { x: 50, y: 94.7, bon: 'centre de données', haut: true }],
-          leurres: ['étiquette'] }
+        glisser({ consigne: 'De l’entraînement au test : glisse chaque nom dans la bonne case.', visuel: { svg: chaine4A(true), alt: 'Schéma de la leçon 4A à légender', clair: true },
+          /* cases du schéma chaine4A() (viewBox 340 × 430), un peu agrandies pour le doigt */
+          cases: [{ x: 25, y: 5.1, l: 50, h: 7.5, bon: 'jeu de données' }, { x: 25, y: 19.5, l: 50, h: 7.5, bon: 'entraînement' },
+                  { x: 25, y: 34.0, l: 50, h: 7.5, bon: 'modèle' }, { x: 25, y: 48.4, l: 50, h: 7.5, bon: 'test' },
+                  { x: 25, y: 62.8, l: 50, h: 7.5, bon: 'taux de réussite' }, { x: 28, y: 94.7, l: 44, h: 7.5, bon: 'centre de données' }],
+          leurres: ['étiquette'],
+          explication: 'Avec le **jeu de données**, l’**entraînement** fabrique un **modèle**. On le **teste** avec des images nouvelles et on calcule le **taux de réussite**. Les grandes IA s’entraînent dans un **centre de données**. « étiquette » était en trop.' })
       ] },
 
     /* ---------------------------------------------------------------- 3 : ex. 5 et 6 */
