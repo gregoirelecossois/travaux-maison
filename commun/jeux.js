@@ -37,6 +37,12 @@
  *   legende  { consigne, visuel, reperes: [{ x: 12, y: 40, bon: 'la rétine' }], leurres?: ['…'] }
  *            x, y en % de l'image ; on touche le nom du repère qui clignote.
  *            haut: true sur un repère : son nom s'affiche au-dessus (repères serrés)
+ *   glisser  { consigne, visuel, cases: [{ x: 8, y: 40, l: 40, h: 9, bon: 'le noyau' }], leurres?, explication?, petit? }
+ *            on glisse chaque nom dans sa case (ou on touche le nom, puis la case). Plus
+ *            lisible que « legende » : rien ne cache le schéma. x = bord gauche, y = milieu,
+ *            l = largeur, h = hauteur, en % du visuel ; les cadres sont DESSINÉS dans le
+ *            visuel (au bout de traits, ou en lignes numérotées sous l'image). petit: true :
+ *            mots posés en plus petit, pour des cases étroites.
  *   perso    { max: 3, rendre: function(zone, fin, outils){ … fin(points); } }
  *            un jeu propre au travail (temps de réaction, lampe à déplacer…)
  *
@@ -207,6 +213,7 @@
       case 'ordre': return j.items.length;
       case 'paires': return j.paires.length;
       case 'legende': return j.reperes.length;
+      case 'glisser': return j.cases.length;
       case 'perso': return Number(j.max) || 0;
     }
     return 0;
@@ -425,6 +432,96 @@
           b.classList.add('faux'); setTimeout(function(){ b.classList.remove('faux'); }, 600);
         }
       });
+    });
+  };
+
+  /* --- Glisser les noms dans les cases d'un schéma ---
+     On glisse l'étiquette avec le doigt sur la case ; on peut aussi toucher l'étiquette,
+     puis la case. 1 point par case réussie du premier coup. Les cases sont des rectangles
+     en % du visuel (x = bord gauche, y = milieu, l = largeur, h = hauteur) : les dessiner
+     dans le schéma (cadres vides au bout de traits, ou lignes numérotées sous l'image). */
+  JEUX.glisser = function(zone, j, fin){
+    var noms = melanger(j.cases.map(function(c){ return c.bon; }).concat(j.leurres || []));
+    var rate = {}, pts = 0, restant = j.cases.length, choisi = null, fantome = null, survol = null;
+    var aide = j.aide || ('✋ Glisse chaque nom dans sa case.' + ((j.leurres || []).length ? ' Attention : un nom est en trop !' : ''));
+    zone.innerHTML = '<p class="consigne">' + fmt(j.consigne || 'Glisse chaque nom dans la bonne case.') + boutonVoix(j.consigne) + '</p>' +
+      '<div class="cases-schema' + (j.petit ? ' petit' : '') + '">' + visuel(j.visuel) + j.cases.map(function(c, k){
+        return '<div class="depot" data-robot data-c="' + k + '" style="left:' + c.x + '%;top:' + c.y + '%;width:' + c.l + '%;height:' + c.h + '%"></div>';
+      }).join('') + '</div>' +
+      '<p class="glisser-aide">' + aide + '</p>' +
+      '<div class="etiquettes">' + noms.map(function(t){ return '<button type="button" class="etiq" data-robot data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    var depots = $$('.depot', zone);
+
+    function oublier(){ if(choisi) choisi.classList.remove('choisi'); choisi = null; depots.forEach(function(x){ x.classList.remove('attend'); }); }
+    function poser(b, d){
+      if(d.classList.contains('pose')) return;
+      var k = +d.getAttribute('data-c'), c = j.cases[k], t = b.getAttribute('data-t');
+      oublier();
+      if(t === c.bon){
+        son.bon(); compter(!rate[k]); if(!rate[k]) pts++;
+        d.classList.add('pose'); d.textContent = t; d.removeAttribute('data-robot'); b.remove(); restant--;
+        if(restant === 0){
+          $$('.etiq', zone).forEach(function(x){ x.disabled = true; x.removeAttribute('data-robot'); });
+          setTimeout(function(){
+            var tout = pts === j.cases.length;
+            feuille(tout, tout ? 'Tout juste du premier coup !' : pts + ' case' + (pts > 1 ? 's' : '') + ' sur ' + j.cases.length + ' du premier coup',
+              j.explication, function(){ fin(pts); });
+          }, 700);
+        }
+      } else {
+        son.faux(); if(!rate[k]) compter(false); rate[k] = true;
+        b.classList.remove('parti'); b.classList.add('faux'); secouer(b); d.classList.add('non');
+        setTimeout(function(){ b.classList.remove('faux'); d.classList.remove('non'); }, 600);
+      }
+    }
+    function sousLeDoigt(x, y){
+      var el = document.elementFromPoint(x, y);
+      return el && el.closest ? el.closest('.depot:not(.pose)') : null;
+    }
+
+    $$('.etiq', zone).forEach(function(b){
+      var x0 = null, y0 = 0, glisse = false;
+      b.addEventListener('pointerdown', function(e){
+        if(b.disabled) return;
+        x0 = e.clientX; y0 = e.clientY; glisse = false;
+        try { b.setPointerCapture(e.pointerId); } catch(err){}
+      });
+      b.addEventListener('pointermove', function(e){
+        if(x0 === null) return;
+        if(!glisse && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 10) return;
+        if(!glisse){
+          glisse = true; oublier();
+          fantome = document.createElement('div'); fantome.className = 'fantome'; fantome.textContent = b.getAttribute('data-t');
+          document.body.appendChild(fantome); b.classList.add('parti');
+        }
+        fantome.style.left = e.clientX + 'px'; fantome.style.top = e.clientY + 'px';
+        var d = sousLeDoigt(e.clientX, e.clientY);
+        if(d !== survol){ if(survol) survol.classList.remove('survol'); survol = d; if(d) d.classList.add('survol'); }
+      });
+      function lacher(e){
+        if(x0 === null) return;
+        x0 = null;
+        if(!glisse) return;
+        if(fantome){ fantome.remove(); fantome = null; }
+        if(survol) survol.classList.remove('survol');
+        survol = null;
+        var d = e.type === 'pointerup' ? sousLeDoigt(e.clientX, e.clientY) : null;
+        b.dataset.glisse = '1'; setTimeout(function(){ delete b.dataset.glisse; }, 400);
+        if(d) poser(b, d); else b.classList.remove('parti');
+      }
+      b.addEventListener('pointerup', lacher);
+      b.addEventListener('pointercancel', lacher);
+      /* Sans glisser : toucher l'étiquette, puis la case. */
+      b.addEventListener('click', function(){
+        if(b.dataset.glisse || b.disabled) return;
+        son.clic();
+        if(choisi === b){ oublier(); return; }
+        oublier(); choisi = b; b.classList.add('choisi');
+        depots.forEach(function(x){ x.classList.toggle('attend', !x.classList.contains('pose')); });
+      });
+    });
+    depots.forEach(function(d){
+      d.addEventListener('click', function(){ if(choisi) poser(choisi, d); });
     });
   };
 

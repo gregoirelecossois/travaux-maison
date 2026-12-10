@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="robots" content="noindex, nofollow">
+<title>Réviser : le système nerveux</title>
+<!-- Travail « revision-nerveux » — Sciences 3e, RÉVISION FACULTATIVE
+     (`facultatif: true` dans catalogue.js : à part chez l'élève, ne compte pas dans « À faire »).
+
+     Séquence 1 « Le fonctionnement du système nerveux et le rôle du cerveau », séances 1 à 7,
+     leçons 1A à 7A (fiche de révision et fiche de vocabulaire illustrée, « Je retiens » des
+     diaporamas). Les missions suivent les compétences de l'évaluation, sans en reprendre les
+     réponses (autres élèves, autres situations, autres données) :
+       1. Du stimulus au muscle       → ex. 1, 2 et 8  (vocabulaire, trajet du message)
+       2. Réflexe ou volontaire ?     → ex. 3 et 4     (réflexe, moelle épinière, tableau)
+       3. Les parties du cerveau      → ex. 5 et 8     (lobes, cervelet, tronc cérébral)
+       4. Neurone et synapse          → ex. 6, 8 et 9  (neurone muet, synapse, le THC)
+       5. Protéger mon système nerveux → ex. 7, 10 et 11 (abîme / protège, sommeil, conseils)
+     « Relire mes leçons » : les 7 leçons, raccourcies.
+
+     Visuels, repris des fiches élèves et de la fiche de révision (dossier illustrations/
+     de la séquence, schémas faits pour les séances) :
+       img/reflexe(-legende).webp  arc_reflexe_v2(_muet)          (séance 4)
+       img/neurone-legende.webp    neurone_axone_legende          (leçon 6A)
+       img/neurone.webp            neurone_fleches                (fiche de révision)
+       img/synapse(-muet).webp     schema_7A_legende / _muet      (leçon 7A, sans drogue)
+       img/synapse-drogue.webp     schema_7A_legende              (avec une drogue)
+       img/boucle(-corrige).webp   schema_boucle_recompense_eleve / _corrige (séance 7)
+     Redessinés en SVG : le trajet du message (trajet_muet remis en colonne pour le
+     téléphone), le cerveau et ses lobes (le schéma des lobes vient du manuel : pas
+     republiable ; mêmes couleurs), les graphiques de l'alcool et du sommeil (séance 7,
+     enquête INSV / MGEN 2018). Le tableau des temps de réaction et le graphique du
+     sommeil des élèves sont inventés pour s'entraîner.
+     Légender = jeu « glisser » du moteur : on glisse les noms dans des cadres au bout de
+     traits, sur le côté (rien ne cache le schéma). -->
+<link rel="stylesheet" href="../commun/maison.css">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  .reflexe{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+  .reflexe .gros-rond{transition:background .1s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .reflexe .gros-rond.attends{background:#e5484d;color:#fff}
+  .reflexe .gros-rond.vas-y{background:#30c26b;color:#04210f}
+  .essais{list-style:none;margin:0;padding:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .essais li{background:var(--carte);border:1px solid var(--trait-fort);border-radius:12px;padding:6px 10px;font-weight:800}
+  .tableau{width:100%;border-collapse:collapse;background:#fff;color:#222;font-size:1.05rem;border-radius:14px;overflow:hidden}
+  .tableau th,.tableau td{border:1px solid #c9d1dc;padding:10px 6px;text-align:center}
+  .tableau th{background:#eaf3fa;font-family:var(--titre)}
+</style>
+</head>
+<body>
+<main class="ecran" id="ecran"></main>
+
+<script src="../config.js"></script>
+<script src="../commun/maison.js"></script>
+<script src="../commun/jeux.js"></script>
+<script>
+'use strict';
+
+/* ================================================================== les schémas */
+
+var POLICE = 'font-family="Nunito, sans-serif" font-weight="800"';
+
+/* L'atelier B2 de la séance 2 : [AB] et [BC] ont la même longueur (comme nerveux-1). */
+var SEGMENTS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 120" ' + POLICE + ' font-size="20">' +
+  '<rect width="340" height="120" fill="#fff"/><g stroke="#111" stroke-width="3" fill="none" stroke-linecap="round">' +
+  '<path d="M20 55H300"/><path d="M48 33L20 55L48 77"/><path d="M132 33L160 55L132 77"/><path d="M300 55L330 30M300 55L330 80"/></g>' +
+  '<text x="14" y="104" fill="#111">A</text><text x="153" y="104" fill="#111">B</text><text x="292" y="104" fill="#111">C</text></svg>';
+
+/* Un schéma à légender = un fond (dessin, ou image des fiches) et des cadres au bout de
+   traits, sur le côté : rien ne cache le dessin. schema(S, true) : cadres remplis (leçon) ;
+   schema(S, false) : cadres vides (jeu « glisser ») ; cases(S) : les cases du jeu, en %. */
+function schema(S, noms){
+  var t = S.taille || 14;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S.W + ' ' + S.H + '" ' + POLICE + ' font-size="' + t + '">' +
+    '<rect width="' + S.W + '" height="' + S.H + '" fill="#fff"/>' + S.fond +
+    S.cadres.map(function(c){
+      var s = (c.trait ? '<path d="' + c.trait + '" stroke="#333" stroke-width="' + (S.epais || 1.8) + '" fill="none"/>' : '') +
+        (c.point ? '<circle cx="' + c.point[0] + '" cy="' + c.point[1] + '" r="' + (S.rayon || 4) + '" fill="#333"/>' : '') +
+        '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.l + '" height="' + c.h + '" rx="' + (S.rx || 10) + '" fill="#fff" stroke="' + (c.coul || '#555') + '" stroke-width="' + (S.bord || 2.5) + '"/>';
+      if(noms){
+        var lignes = (c.nom || c.bon).split('|'), cx = c.x + c.l / 2, y0 = c.y + c.h / 2 - (lignes.length - 1) * t * 0.6 + t * 0.35;
+        s += lignes.map(function(L, i){ return '<text x="' + cx + '" y="' + (y0 + i * t * 1.2) + '" text-anchor="middle" fill="#222">' + L + '</text>'; }).join('');
+      }
+      return s;
+    }).join('') + '</svg>';
+}
+function cases(S){
+  var m = S.marge || 3;
+  return S.cadres.map(function(c){
+    return { x: (c.x + m) / S.W * 100, y: (c.y + c.h / 2) / S.H * 100, l: (c.l - 2 * m) / S.W * 100, h: (c.h - 2 * m) / S.H * 100, bon: c.bon };
+  });
+}
+function glisser(S, consigne, alt, plus){
+  var j = { type: 'glisser', consigne: consigne, visuel: { svg: schema(S, false), alt: alt, clair: true }, cases: cases(S) };
+  for(var k in plus) j[k] = plus[k];
+  return j;
+}
+
+/* Le trajet du message (trajet_muet de la séance 3), remis en colonne pour le téléphone :
+   mêmes dessins, mêmes couleurs de cadres. */
+var TRAJET = { W: 340, H: 404, taille: 15, fond:
+  '<rect x="69" y="190" width="12" height="66" rx="3" fill="#f6d96b" stroke="#a08a1a" stroke-width="2"/>' +
+  '<path d="M32 176a14 14 0 0 1 6-24a16 16 0 0 1 22-14a16 16 0 0 1 28 0a16 16 0 0 1 24 12a14 14 0 0 1 4 26a14 14 0 0 1-18 16a16 16 0 0 1-26 2a16 16 0 0 1-26-4a14 14 0 0 1-14-14Z" fill="#f5b8c9" stroke="#a0335f" stroke-width="3"/>' +
+  '<g stroke="#a0335f" stroke-width="2" fill="none"><path d="M62 146q6 10 0 20t0 20"/><path d="M86 146q6 10 0 20t0 18"/></g>' +
+  '<ellipse cx="75" cy="42" rx="46" ry="24" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><circle cx="75" cy="42" r="16" fill="#5aa9e0" stroke="#2b2b2b" stroke-width="2"/><circle cx="75" cy="42" r="7" fill="#2b2b2b"/>' +
+  '<path d="M75 72V114" stroke="#2e7d57" stroke-width="7"/><path d="M63 110L75 130L87 110Z" fill="#2e7d57"/>' +
+  '<path d="M75 262V302" stroke="#c0504d" stroke-width="7"/><path d="M63 298L75 318L87 298Z" fill="#c0504d"/>' +
+  '<ellipse cx="75" cy="372" rx="58" ry="24" fill="#e8975f" stroke="#8a4008" stroke-width="3"/>' +
+  '<g stroke="#b8642a" stroke-width="1.5"><path d="M32 366H118M26 372H124M32 378H118"/></g>',
+  cadres: [
+    { x: 158, y: 17, l: 176, h: 50, coul: '#2f6fa8', trait: 'M121 42H158', bon: 'le récepteur', nom: 'récepteur (l’œil)' },
+    { x: 158, y: 79, l: 176, h: 50, coul: '#2e7d57', trait: 'M84 104H158', point: [84, 104], bon: 'le nerf sensitif', nom: 'nerf sensitif' },
+    { x: 158, y: 180, l: 176, h: 50, coul: '#a0335f', trait: 'M112 186L158 205', point: [112, 186], bon: 'le centre nerveux', nom: 'centre nerveux|(cerveau, moelle)' },
+    { x: 158, y: 270, l: 176, h: 50, coul: '#c0504d', trait: 'M84 295H158', point: [84, 295], bon: 'le nerf moteur', nom: 'nerf moteur' },
+    { x: 158, y: 347, l: 176, h: 50, coul: '#8a4008', trait: 'M133 372H158', bon: 'le muscle', nom: 'muscle' }
+  ] };
+
+/* Le réflexe (arc_reflexe_v2_muet de la séance 4) : les numéros de l'image, les cadres dessous. */
+var COUL_REFLEXE = ['#1f8a4c', '#1f6fc0', '#b08a10', '#d03a30', '#e8761e'];
+var REFLEXE_SCHEMA = { W: 1000, H: 1170, taille: 40, rx: 22, bord: 6, marge: 8,
+  fond: '<image href="img/reflexe.webp" width="1000" height="600"/>' + COUL_REFLEXE.map(function(c, k){
+    var y = 668 + k * 110;
+    return '<circle cx="58" cy="' + y + '" r="36" fill="' + c + '"/><text x="58" y="' + (y + 15) + '" text-anchor="middle" fill="#fff" font-size="42">' + (k + 1) + '</text>';
+  }).join(''),
+  cadres: ['la peau de la main', 'le nerf sensitif', 'la moelle épinière', 'le nerf moteur', 'le muscle du bras'].map(function(b, k){
+    return { x: 120, y: 620 + k * 110, l: 870, h: 96, coul: COUL_REFLEXE[k], bon: b };
+  }) };
+
+/* Le cerveau vu de côté (l'avant à gauche) : les 4 lobes, le cervelet, le tronc cérébral,
+   aux couleurs du schéma des lobes de la fiche. */
+function cerveauDessin(id){
+  return '<defs><clipPath id="cv' + id + '"><ellipse cx="170" cy="108" rx="142" ry="84"/></clipPath></defs>' +
+    '<path d="M178 168C182 200 186 232 186 266H212C212 232 210 200 206 168Z" fill="#b5dc9f" stroke="#2b2b2b" stroke-width="2.5"/>' +
+    '<ellipse cx="256" cy="196" rx="46" ry="27" fill="#f6d57a" stroke="#2b2b2b" stroke-width="2.5"/>' +
+    '<g stroke="#b8961e" stroke-width="2" fill="none"><path d="M220 196Q256 189 292 196"/><path d="M216 204Q256 197 296 204"/></g>' +
+    '<g clip-path="url(#cv' + id + ')">' +
+    '<rect width="340" height="270" fill="#f8c48e"/>' +
+    '<polygon points="150,0 262,0 257,170 160,170" fill="#d7bdf0"/>' +
+    '<path d="M150 0L160 170" stroke="#fff" stroke-width="3"/>' +
+    '<ellipse cx="175" cy="168" rx="100" ry="42" fill="#a5ddd5" stroke="#fff" stroke-width="3"/>' +
+    '<polygon points="262,0 340,0 340,270 252,270 255,118" fill="#f7b9cf"/>' +
+    '<path d="M262 0L255 118L252 270" stroke="#fff" stroke-width="3" fill="none"/>' +
+    '<g stroke="#000" stroke-opacity=".14" stroke-width="2.5" fill="none" stroke-linecap="round">' +
+    '<path d="M34 64q12-10 24-2"/><path d="M40 128q14 8 28-2t28 4"/><path d="M104 44q10 12 26 6"/>' +
+    '<path d="M228 26q10 10 22 4"/><path d="M178 104q12-10 26 0t24-4"/><path d="M274 52q10 10 4 24t8 22"/>' +
+    '<path d="M126 166q14-8 28 0t28 0t28 0"/><path d="M290 130q-12 8-4 22"/><path d="M200 132q14 6 30-2"/></g></g>' +
+    '<ellipse cx="170" cy="108" rx="142" ry="84" fill="none" stroke="#2b2b2b" stroke-width="3"/>' +
+    '<g font-size="12" fill="#888"><text x="8" y="16">◀ avant</text><text x="332" y="16" text-anchor="end">arrière ▶</text></g>';
+}
+function cerveau(){
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 270" ' + POLICE + ' font-size="14">' +
+    '<rect width="340" height="270" fill="#fff"/>' + cerveauDessin('l') +
+    '<g text-anchor="middle" fill="#222">' +
+    '<text x="85" y="86">lobe</text><text x="85" y="103">frontal</text>' +
+    '<text x="207" y="58">lobe</text><text x="207" y="75">pariétal</text>' +
+    '<text x="283" y="102" font-size="12.5">lobe</text><text x="283" y="118" font-size="12.5">occipital</text>' +
+    '<text x="168" y="164">lobe</text><text x="168" y="181">temporal</text>' +
+    '<text x="256" y="219" font-size="13">cervelet</text></g>' +
+    '<g fill="#222" text-anchor="end"><text x="178" y="238">tronc</text><text x="178" y="255">cérébral</text></g></svg>';
+}
+var CERVEAU = { W: 340, H: 400, fond: '<g transform="translate(25 78) scale(.85)">' + cerveauDessin('m') + '</g>',
+  cadres: [
+    { x: 6, y: 6, l: 104, h: 46, coul: '#e08a2e', trait: 'M58 52L93 163', point: [93, 163], bon: 'le lobe frontal' },
+    { x: 118, y: 6, l: 104, h: 46, coul: '#9a6cc4', trait: 'M170 52L199 129', point: [199, 129], bon: 'le lobe pariétal' },
+    { x: 230, y: 6, l: 104, h: 46, coul: '#d9668f', trait: 'M282 52L276 171', point: [276, 171], bon: 'le lobe occipital' },
+    { x: 6, y: 348, l: 104, h: 46, coul: '#3a9e92', trait: 'M58 348L152 229', point: [152, 229], bon: 'le lobe temporal' },
+    { x: 118, y: 348, l: 104, h: 46, coul: '#5c9e45', trait: 'M170 348L192 282', point: [192, 282], bon: 'le tronc cérébral' },
+    { x: 230, y: 348, l: 104, h: 46, coul: '#c9a21e', trait: 'M282 348L248 248', point: [248, 248], bon: 'le cervelet' }
+  ] };
+
+/* Le neurone (neurone_fleches de la fiche de révision) : les flèches de la fiche,
+   prolongées par un trait jusqu'aux cadres. */
+var NEURONE = { W: 1000, H: 685, taille: 34, rx: 18, bord: 5, epais: 4, rayon: 9, marge: 8,
+  fond: '<image href="img/neurone.webp" y="175" width="1000" height="325"/>',
+  cadres: [
+    { x: 5, y: 8, l: 225, h: 150, trait: 'M117 158L40 200', point: [40, 200], bon: 'les dendrites' },
+    { x: 245, y: 8, l: 225, h: 150, trait: 'M357 158L262 263', point: [262, 263], bon: 'le noyau' },
+    { x: 485, y: 8, l: 225, h: 150, trait: 'M597 158L636 267', point: [636, 267], bon: 'l’axone' },
+    { x: 725, y: 8, l: 270, h: 150, trait: 'M860 158L968 241', point: [968, 241], bon: 'les terminaisons axonales' },
+    { x: 90, y: 525, l: 270, h: 150, trait: 'M225 525L218 445', point: [218, 445], bon: 'le corps cellulaire' }
+  ] };
+
+/* La synapse sans drogue (schema_7A_muet de la fiche de révision) : ses traits, prolongés. */
+var SYNAPSE = { W: 1060, H: 800, taille: 34, rx: 18, bord: 5, epais: 4, rayon: 0, marge: 8,
+  fond: '<image href="img/synapse-muet.webp" x="360" width="700" height="797"/>',
+  cadres: [
+    { x: 10, y: 110, l: 330, h: 100, trait: 'M340 160L405 183', bon: 'le neurone 1' },
+    { x: 10, y: 240, l: 330, h: 100, trait: 'M340 290L405 318', bon: 'les neuro\u00adtransmetteurs' },
+    { x: 10, y: 370, l: 330, h: 100, trait: 'M340 420L405 430', bon: 'la synapse' },
+    { x: 10, y: 498, l: 330, h: 100, trait: 'M340 548L405 515', bon: 'un récepteur' },
+    { x: 10, y: 640, l: 330, h: 100, trait: 'M340 690L405 692', bon: 'le neurone 2' }
+  ] };
+
+/* La boucle de la récompense (fiche de la séance 7) : on remplit directement ses cadres. */
+var BOUCLE_CASES = [
+  { x: 45.6, y: 13.1, l: 25.3, h: 19.4, bon: 'circuit de la récompense' },
+  { x: 80.6, y: 13.1, l: 17.3, h: 19.4, bon: 'plaisir' },
+  { x: 45.6, y: 50, l: 25.3, h: 19.4, bon: 'dopamine' },
+  { x: 45.6, y: 87.3, l: 25.3, h: 19.4, bon: 'envie de recommencer' },
+  { x: 1.6, y: 87.3, l: 25.3, h: 19.4, bon: 'faire défiler' }
+];
+
+/* Les graphiques en barres (séance 7 et exercices). */
+function barres(o){
+  /* o = { max, pas, unite, barres: [[nom, valeur, couleur, texte?]], ligne?: [valeur, texte] } */
+  var H = 230, bas = 190, haut = 30, g = 46, d = 330;
+  function y(v){ return bas - (bas - haut) * v / o.max; }
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 ' + H + '" font-family="Nunito, sans-serif" font-weight="700" font-size="13">' +
+    '<rect width="340" height="' + H + '" fill="#fff"/><g stroke="#d5dce6" stroke-width="1">';
+  for(var v = 0; v <= o.max + 1e-9; v += o.pas) s += '<line x1="' + g + '" y1="' + y(v) + '" x2="' + d + '" y2="' + y(v) + '"/>';
+  s += '</g><g fill="#333" text-anchor="end">';
+  for(v = 0; v <= o.max + 1e-9; v += o.pas) s += '<text x="' + (g - 6) + '" y="' + (y(v) + 4) + '">' + String(Math.round(v * 10) / 10).replace('.', ',') + '</text>';
+  s += '</g><text transform="translate(12 ' + ((bas + haut) / 2) + ') rotate(-90)" text-anchor="middle" fill="#333">' + o.unite + '</text>';
+  var n = o.barres.length, l = (d - g) / n, w = Math.min(64, l * 0.62);
+  o.barres.forEach(function(b, i){
+    var x = g + l * i + (l - w) / 2;
+    s += '<rect x="' + x + '" y="' + y(b[1]) + '" width="' + w + '" height="' + (bas - y(b[1])) + '" fill="' + b[2] + '" stroke="#333" stroke-width="1.5"/>' +
+      (b[3] ? '<text x="' + (x + w / 2) + '" y="' + (y(b[1]) + 18) + '" text-anchor="middle" font-weight="800" fill="#222">' + b[3] + '</text>' : '') +
+      '<text x="' + (x + w / 2) + '" y="' + (bas + 18) + '" text-anchor="middle" fill="#222">' + b[0] + '</text>';
+  });
+  if(o.ligne) s += '<line x1="' + g + '" y1="' + y(o.ligne[0]) + '" x2="' + d + '" y2="' + y(o.ligne[0]) + '" stroke="#c0504d" stroke-width="2.5" stroke-dasharray="8 5"/>' +
+    '<text x="' + d + '" y="' + (y(o.ligne[0]) - 6) + '" text-anchor="end" fill="#c0504d" font-weight="800">' + o.ligne[1] + '</text>';
+  return s + '<line x1="' + g + '" y1="' + bas + '" x2="' + d + '" y2="' + bas + '" stroke="#222" stroke-width="2"/>' +
+    '<line x1="' + g + '" y1="' + bas + '" x2="' + g + '" y2="' + (haut - 8) + '" stroke="#222" stroke-width="2"/></svg>';
+}
+var ALCOOL = barres({ max: 2, pas: 0.5, unite: 'temps de réaction (s)',
+  barres: [['sans alcool', 1, '#a9d8b8'], ['après 2 verres', 1.5, '#ed9c94']] });
+var SOMMEIL_JEUNES = barres({ max: 10, pas: 2, unite: 'heures de sommeil',
+  barres: [['nuit de semaine', 7.28, '#ed9c94', '7 h 17'], ['nuit de week-end', 8.45, '#f0cda6', '8 h 27']],
+  ligne: [9, 'besoin : 9 h'] });
+var SOMMEIL_ELEVES = barres({ max: 10, pas: 1, unite: 'heures de sommeil',
+  barres: [['Noé', 7, '#9fc5e8'], ['Jade', 9, '#9fc5e8'], ['Sami', 6, '#9fc5e8'], ['Lou', 10, '#9fc5e8'], ['Adam', 8, '#9fc5e8']] });
+
+/* Le tableau des temps de réaction (test de la règle). */
+var TABLEAU = '<table class="tableau"><tr><th>Élève</th><th>Emma</th><th>Hugo</th><th>Nina</th><th>Théo</th></tr>' +
+  '<tr><th>Temps de réaction (s)</th><td>0,19</td><td>0,24</td><td>0,21</td><td>0,16</td></tr></table>';
+
+/* « Touche quand c'est vert » (le même jeu que nerveux-1) : trois essais, chacun mesuré.
+   Le temps n'est pas envoyé : seul le score part, comme partout. */
+var REFLEXE = { type: 'perso', max: 3, rendre: function(zone, fin, o){
+  var essais = [], pts = 0, etat = 'pret', minuteur = null, t0 = 0;
+  function sec(ms){ return (ms / 1000).toFixed(2).replace('.', ',') + ' s'; }
+  function dessiner(texte, classe){
+    zone.innerHTML = '<div class="reflexe"><p class="consigne">⚡ Touche le rond dès qu’il devient <b style="color:#30c26b">VERT</b>. <span class="compte">Essai ' + Math.min(3, essais.length + 1) + ' / 3</span></p>' +
+      '<button type="button" class="gros-rond ' + (classe || '') + '">' + texte + '</button>' +
+      '<ul class="essais">' + essais.map(function(e, k){ return '<li>' + (k + 1) + ' : ' + (e < 0 ? 'trop tôt 😅' : sec(e)) + '</li>'; }).join('') + '</ul></div>';
+    zone.querySelector('.gros-rond').addEventListener('pointerdown', toucher);
+  }
+  function lancer(){
+    etat = 'attends'; dessiner('Attends le vert…', 'attends');
+    minuteur = setTimeout(function(){ etat = 'vas-y'; t0 = performance.now(); dessiner('TOUCHE !', 'vas-y'); }, 1500 + Math.random() * 2500);
+  }
+  function suite(){
+    if(essais.length < 3){ setTimeout(lancer, 900); return; }
+    var bons = essais.filter(function(e){ return e >= 0; });
+    var moy = bons.length ? bons.reduce(function(a, b){ return a + b; }, 0) / bons.length : 0;
+    o.son.fin();
+    o.feuille(bons.length > 0, bons.length ? 'Ton temps moyen : ' + sec(moy) : 'Trop pressé ! Attends bien le vert.',
+      'Toucher le rond, c’est un mouvement **volontaire** : le message passe par le **cerveau**. Environ **0,2 seconde**.\nUn **réflexe** va encore plus vite : c’est la **moelle épinière** qui commande.',
+      function(){ fin(pts); });
+  }
+  function toucher(ev){
+    ev.preventDefault();
+    if(etat === 'pret'){ lancer(); return; }
+    if(etat === 'attends'){
+      clearTimeout(minuteur); etat = 'pause'; essais.push(-1); o.son.faux(); o.compter(false);
+      dessiner('Trop tôt ! 😅', ''); suite(); return;
+    }
+    if(etat === 'vas-y'){
+      var ms = performance.now() - t0; etat = 'pause';
+      if(ms < 100){ essais.push(-1); o.son.faux(); o.compter(false); dessiner('Tu as deviné ! 😅', ''); suite(); return; }
+      essais.push(ms); pts++; o.son.bon(); o.compter(true);
+      dessiner(sec(ms), 'vas-y'); suite();
+    }
+  }
+  dessiner('Touche pour commencer');
+} };
+
+var VOLONTAIRE = '#60a5fa', REFLEXE_C = '#ffb020', ABIME = '#ff7f7f', PROTEGE = '#5fd47a';
+
+/* ================================================================== la page */
+
+Jeux.lancer({
+  devoir: 'revision-nerveux',
+  titre: 'Réviser : le système nerveux',
+  ic: '🎯',
+  duree: '25 min',
+  facultatif: true,
+
+  /* ---------------------------------------------------------- les 7 leçons à relire */
+  lecons: [
+    { titre: 'Leçon 1A – Le temps de réaction', ic: '⚡', blocs: [
+      { texte: 'Un **stimulus** : un signal capté par mon corps (une lumière, un bruit, un contact…).', visuel: { ic: '📏 👁️' } },
+      { texte: 'Mon **œil** capte le signal : c’est un **organe des sens**.\nUn **message nerveux** part vers le **cerveau**.\nLe cerveau envoie un **ordre** aux **muscles**.' },
+      { texte: 'Tout cela prend environ **0,2 seconde** : c’est le **temps de réaction**.' }
+    ] },
+    { titre: 'Leçon 2A – Percevoir, c’est capter et interpréter', ic: '👁️', blocs: [
+      { texte: 'L’**organe des sens** CAPTE l’information.\nLe **cerveau** l’INTERPRÈTE : il complète ce qui manque, il utilise ce qu’il connaît déjà.' },
+      { texte: 'Parfois, il se trompe : c’est une **illusion**, une **erreur d’interprétation du cerveau**.\nCe que je perçois n’est pas toujours la réalité.',
+        visuel: { svg: SEGMENTS, alt: 'Deux segments AB et BC de même longueur ; l’un paraît plus long', clair: true } }
+    ] },
+    { titre: 'Leçon 3A – Le message nerveux', ic: '🛤️', blocs: [
+      { texte: 'Les **centres nerveux** : le **cerveau** et la **moelle épinière**.' },
+      { texte: 'Le message va toujours dans le même sens :\n**récepteur → nerf sensitif → centre nerveux → nerf moteur → muscle**.', visuel: { ic: '👁️ ➜ 〰️ ➜ 🧠 ➜ 〰️ ➜ 💪' } },
+      { texte: 'Le nerf **sensitif** sert à **sentir**. Le nerf **moteur** sert à **bouger**.\nUn **neurone** : la cellule du système nerveux. Une **synapse** : le petit espace entre deux neurones.' }
+    ] },
+    { titre: 'Leçon 4A – Volontaire ou réflexe', ic: '🚦', blocs: [
+      { texte: 'Un mouvement **volontaire** : je le décide. Le **cerveau** commande.' },
+      { texte: 'Un mouvement **réflexe** : automatique. Je ne le décide pas, je ne peux pas l’empêcher.\nC’est la **moelle épinière** qui commande. Le trajet est plus court : c’est très **rapide**.',
+        visuel: { img: 'img/reflexe-legende.webp', alt: 'Le réflexe : peau de la main, nerf sensitif, moelle épinière, nerf moteur, muscle du bras', clair: true } },
+      { texte: 'Les réflexes **protègent** mon corps.' }
+    ] },
+    { titre: 'Leçon 5A – Les parties du cerveau', ic: '🧠', blocs: [
+      { texte: 'Le cerveau a **4 lobes**.', visuel: { svg: cerveau(), alt: 'Le cerveau : lobes frontal, pariétal, occipital, temporal, le cervelet et le tronc cérébral', clair: true } },
+      { texte: 'Lobe **frontal** : contrôler ses émotions, réfléchir, planifier.\nLobe **pariétal** : le toucher, la température.\nLobe **temporal** : entendre, se souvenir.\nLobe **occipital** : voir.' },
+      { texte: 'Le **cervelet** : l’équilibre. Le **tronc cérébral** : la respiration et le cœur.\nLe **cortex préfrontal** (le frein, à l’avant) se construit jusqu’à **20-25 ans**.' }
+    ] },
+    { titre: 'Leçon 6A – Le neurone', ic: '🔬', blocs: [
+      { texte: 'Une **cellule** : une **membrane**, du **cytoplasme**, un **noyau**. Je l’observe au **microscope**.' },
+      { texte: 'Le **neurone** : un **corps cellulaire** avec un **noyau**.\nLes **dendrites** **reçoivent** le message. L’**axone** (le long prolongement) le **transporte**.',
+        visuel: { img: 'img/neurone-legende.webp', alt: 'Un neurone : dendrites, noyau, corps cellulaire, axone, terminaisons axonales', clair: true } },
+      { texte: 'Un **nerf** = un faisceau de **milliers d’axones**.' }
+    ] },
+    { titre: 'Leçon 7A – Protéger mon système nerveux', ic: '🛡️', blocs: [
+      { texte: 'Le message est **électrique** le long du neurone, **chimique** dans la synapse : les **neurotransmetteurs** se fixent sur les **récepteurs** du neurone 2.',
+        visuel: { img: 'img/synapse.webp', alt: 'La synapse : neurone 1, neurotransmetteurs, synapse, récepteur, neurone 2', clair: true } },
+      { texte: '**Alcool** et **drogues** perturbent les **synapses** : le message passe trop ou mal. On réagit **moins vite**.',
+        visuel: { svg: ALCOOL, alt: 'Temps de réaction : 1 seconde sans alcool, 1,5 seconde après 2 verres', clair: true } },
+      { texte: 'Drogues, **réseaux sociaux**, **jeux vidéo** activent le **circuit de la récompense** : il libère de la **dopamine**. Plaisir, envie de recommencer… → **addiction**.',
+        visuel: { img: 'img/boucle-corrige.webp', alt: 'La boucle : vidéo drôle, circuit de la récompense, plaisir, dopamine, envie de recommencer, faire défiler', clair: true } },
+      { texte: 'Le **manque de sommeil** : moins d’**attention** et de **mémoire** ; s’il dure, obésité, diabète.\nJe dors **8 à 10 h**, pas d’**écran** au lit.',
+        visuel: { svg: SOMMEIL_JEUNES, alt: 'Sommeil des 15-24 ans : 7 h 17 en semaine, 8 h 27 le week-end, besoin 9 h', clair: true } }
+    ] }
+  ],
+
+  missions: [
+
+    /* ---------------------------------------------------------------- 1 : ex. 1, 2, 8 */
+    { nom: 'Du stimulus au muscle', ic: '🛤️', accroche: 'Les mots et le trajet du message.',
+      lecon: [
+        { titre: 'Capter, puis interpréter', visuel: { ic: '👁️ ➜ 🧠' },
+          texte: 'Un **stimulus** : un signal capté par mon corps.\nL’**organe des sens** CAPTE. Le **cerveau** INTERPRÈTE.\nUne **illusion** : une erreur du **cerveau**.' },
+        { titre: 'Toujours dans le même sens', visuel: { svg: schema(TRAJET, true), alt: 'Récepteur, nerf sensitif, centre nerveux, nerf moteur, muscle', clair: true },
+          texte: '**Récepteur** → **nerf sensitif** → **centre nerveux** → **nerf moteur** → **muscle**.' }
+      ],
+      jeux: [
+        { type: 'paires', consigne: 'Relie chaque mot à ce qu’il veut dire.', titres: ['Le mot', 'Ce que ça veut dire'], paires: [
+          ['un stimulus', 'un signal capté par mon corps'], ['un organe des sens', 'il capte les stimulus'],
+          ['une illusion', 'une erreur d’interprétation du cerveau'], ['les centres nerveux', 'le cerveau et la moelle épinière'],
+          ['un nerf moteur', 'il transporte l’ordre vers le muscle']] },
+        glisser(TRAJET, 'Légende le trajet du message : glisse chaque nom dans sa case.', 'Œil, flèche, cerveau et moelle épinière, flèche, muscle : cinq cases vides',
+          { explication: 'Le message va **toujours dans le même sens** : récepteur → nerf sensitif → centre nerveux → nerf moteur → muscle.' }),
+        { type: 'ordre', consigne: 'Ça sent les crêpes : je tourne la tête. Remets le trajet du message dans l’ordre.',
+          items: [{ ic: '👃', txt: 'le nez (le récepteur)' }, { ic: '〰️', txt: 'le nerf sensitif' }, { ic: '🧠', txt: 'le cerveau (le centre nerveux)' },
+                  { ic: '〰️', txt: 'le nerf moteur' }, { ic: '💪', txt: 'les muscles du cou' }],
+          explication: 'Le message va **toujours** du **récepteur** au **muscle** : nerf **sensitif** d’abord, nerf **moteur** ensuite.' },
+        { type: 'eclair', consigne: 'Vrai ou faux ? Vite !', secondes: 10, items: [
+          { q: 'Mon corps réagit en 0 seconde.', vrai: false, explication: 'Il faut environ **0,2 seconde** : le message doit circuler.' },
+          { q: 'Le cerveau peut se tromper.', vrai: true, explication: 'C’est une **illusion** : une erreur d’interprétation du cerveau.' },
+          { q: 'Le nerf moteur va vers le muscle.', vrai: true, explication: 'Il porte l’**ordre** du centre nerveux vers le muscle.' },
+          { q: 'Dans un nerf, le message va dans les deux sens.', vrai: false, explication: 'Il va **toujours dans le même sens**.' }
+        ] }
+      ] },
+
+    /* ---------------------------------------------------------------- 2 : ex. 3, 4 */
+    { nom: 'Réflexe ou volontaire ?', ic: '🚦', accroche: 'Qui commande ? Et qui est le plus rapide ?',
+      lecon: [
+        { titre: 'Deux sortes de mouvements', visuel: { img: 'img/reflexe-legende.webp', alt: 'Le réflexe : peau, nerf sensitif, moelle épinière, nerf moteur, muscle', clair: true },
+          texte: '**Volontaire** : je décide, le **cerveau** commande.\n**Réflexe** : automatique, la **moelle épinière** commande. C’est très rapide, ça **protège**.' }
+      ],
+      jeux: [
+        REFLEXE,
+        { type: 'tri', consigne: 'Volontaire ou réflexe ?',
+          bacs: [{ nom: 'Volontaire', ic: '🙋', couleur: VOLONTAIRE }, { nom: 'Réflexe', ic: '⚡', couleur: REFLEXE_C }],
+          cartes: [
+            { txt: 'Je cligne des yeux : un moucheron arrive', ic: '😑', bac: 1, pourquoi: 'Je ne le décide pas : c’est automatique, ça protège l’œil.' },
+            { txt: 'Je tape dans un ballon', ic: '⚽', bac: 0, pourquoi: 'Je décide de taper : le cerveau commande.' },
+            { txt: 'Je retire mon pied d’un caillou pointu', ic: '🦶', bac: 1, pourquoi: 'Automatique et très rapide : la moelle épinière commande.' },
+            { txt: 'Je lève la main pour répondre', ic: '🙋', bac: 0, pourquoi: 'Je choisis de lever la main : volontaire.' },
+            { txt: 'Je tousse : j’ai avalé de travers', ic: '😮‍💨', bac: 1, pourquoi: 'Je ne peux pas l’empêcher : c’est un réflexe qui protège.' },
+            { txt: 'J’envoie un message à un ami', ic: '📱', bac: 0, pourquoi: 'Je décide d’écrire : volontaire.' },
+            { txt: 'Je sursaute : une porte claque', ic: '🚪', bac: 1, pourquoi: 'Je ne le décide pas : c’est automatique.' }
+          ] },
+        glisser(REFLEXE_SCHEMA, 'Je retire ma main du feu. Légende le trajet du réflexe.', 'La main près d’une flamme, la moelle épinière, le cerveau : 5 numéros, 5 cases vides',
+          { leurres: ['le cerveau'], explication: 'Le message ne passe **pas** par le cerveau : c’est la **moelle épinière** qui commande. La douleur arrive au cerveau **après**.' }),
+        { type: 'qcm', q: 'Pourquoi un réflexe est-il **très rapide** ?',
+          choix: ['Le trajet est plus court : il ne passe pas par le cerveau.', 'Le muscle décide tout seul.', 'Le nerf sensitif va plus vite.'], bon: 0,
+          explication: 'Récepteur → nerf sensitif → **moelle épinière** → nerf moteur → muscle : le trajet est **plus court**.' },
+        { type: 'qcm', q: 'Lis le tableau. Quel élève est le **plus rapide** ?', visuel: { html: TABLEAU },
+          choix: ['Théo', 'Hugo', 'Emma', 'Nina'], bon: 0, fixe: true, grille: true,
+          explication: 'Le plus rapide met le **moins de temps** : **0,16 s**, c’est Théo.' },
+        { type: 'qcm', q: 'Lis le tableau. Quel élève est le **plus lent** ?', visuel: { html: TABLEAU },
+          choix: ['Hugo', 'Théo', 'Emma', 'Nina'], bon: 0, fixe: true, grille: true,
+          explication: 'Le plus lent met le **plus de temps** : **0,24 s**, c’est Hugo.' },
+        { type: 'ordre', consigne: 'Lis le tableau. Range du **plus rapide** au **plus lent**.', visuel: { html: TABLEAU },
+          items: ['Théo', 'Emma', 'Nina', 'Hugo'],
+          explication: 'Le plus rapide a le **plus petit** temps. Je range du plus petit au plus grand.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 3 : ex. 5, 8 */
+    { nom: 'Les parties du cerveau', ic: '🧠', accroche: 'Chaque partie a son rôle.',
+      lecon: [
+        { titre: 'Les 4 lobes', visuel: { svg: cerveau(), alt: 'Le cerveau et ses parties', clair: true },
+          texte: '**Frontal** : contrôler ses émotions, réfléchir, planifier.\n**Pariétal** : toucher.\n**Temporal** : entendre, se souvenir. **Occipital** : voir.' },
+        { titre: 'Sous le cerveau', visuel: { ic: '⚖️ 🫁 ❤️' },
+          texte: 'Le **cervelet** : l’**équilibre**.\nLe **tronc cérébral** : la **respiration** et le **cœur**.' }
+      ],
+      jeux: [
+        glisser(CERVEAU, 'Légende le cerveau : glisse chaque nom dans sa case.', 'Le cerveau vu de côté, l’avant à gauche : six cases vides',
+          { petit: true, explication: 'Devant : le lobe **frontal**. Derrière : le lobe **occipital**. Dessous : le **cervelet** et le **tronc cérébral**.' }),
+        { type: 'paires', consigne: 'Relie chaque partie à son rôle.', titres: ['La partie', 'Son rôle'], paires: [
+          ['le lobe frontal', 'contrôler ses émotions, réfléchir, planifier'], ['le lobe pariétal', 'le toucher, la température'],
+          ['le lobe temporal', 'entendre, se souvenir'], ['le lobe occipital', 'voir'],
+          ['le cervelet', 'l’équilibre'], ['le tronc cérébral', 'respirer, le cœur']] },
+        { type: 'qcm', q: '📄 Après un accident, **Mme Petit** n’entend plus rien. Le médecin dit que ses **oreilles** sont en parfait état. Quelle partie du cerveau est abîmée ?',
+          choix: ['le lobe temporal', 'le lobe occipital', 'le cervelet'], bon: 0, fixe: true,
+          explication: 'Le lobe **temporal** sert à **entendre**. Le lobe occipital sert à voir.' },
+        { type: 'qcm', q: 'Pourquoi ses **oreilles** ne sont-elles pas en cause ?',
+          choix: ['L’oreille capte le son, mais c’est le cerveau qui l’interprète.', 'Les oreilles ne servent pas à entendre.', 'Le son ne va pas jusqu’aux oreilles.'], bon: 0,
+          explication: 'L’**organe des sens capte**, le **cerveau interprète**. Si la zone du cerveau est abîmée, on n’entend plus.' },
+        { type: 'qcm', q: 'Après une chute, **Malik** titube et perd l’**équilibre**. Quelle partie est touchée ?',
+          choix: ['le cervelet', 'le lobe occipital', 'le tronc cérébral'], bon: 0, fixe: true, grille: true,
+          explication: 'Le **cervelet** règle l’**équilibre** et la précision des gestes.' },
+        { type: 'qcm', q: 'Le **cortex préfrontal** (le frein, à l’avant du lobe frontal) finit de se construire vers…',
+          choix: ['20-25 ans', '10 ans', '14 ans'], bon: 0, fixe: true, grille: true,
+          explication: 'À l’adolescence, le frein est **encore en construction** (jusqu’à **20-25 ans**), alors que les émotions sont déjà fortes.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 4 : ex. 6, 8, 9 */
+    { nom: 'Neurone et synapse', ic: '🔬', accroche: 'Légender, puis le passage dans la synapse.',
+      lecon: [
+        { titre: 'Le neurone', visuel: { img: 'img/neurone-legende.webp', alt: 'Un neurone : dendrites, noyau, corps cellulaire, axone, terminaisons axonales', clair: true },
+          texte: 'Les **dendrites** **reçoivent** le message. L’**axone** le **transporte**.\nUn **nerf** = des milliers d’axones.' },
+        { titre: 'La synapse', visuel: { img: 'img/synapse.webp', alt: 'La synapse : neurone 1, neurotransmetteurs, synapse, récepteur, neurone 2', clair: true },
+          texte: 'Le neurone 1 libère des **neurotransmetteurs**. Ils se fixent sur les **récepteurs** du neurone 2.\nUne **drogue** perturbe ce passage.' }
+      ],
+      jeux: [
+        glisser(NEURONE, 'Légende le neurone : glisse chaque nom dans sa case.', 'Un neurone, sans les noms : cinq cases vides',
+          { petit: true, explication: 'Les **dendrites** reçoivent le message, l’**axone** le transporte jusqu’aux **terminaisons axonales**. Le **noyau** est dans le **corps cellulaire**.' }),
+        { type: 'eclair', consigne: 'Vrai ou faux ?', secondes: 0, items: [
+          { q: 'On peut voir un neurone à l’œil nu.', vrai: false, explication: 'Il faut un **microscope** : c’est une cellule.' },
+          { q: 'Un nerf est fait de milliers d’axones.', vrai: true, explication: 'Un **nerf** = un faisceau de **milliers d’axones**.' },
+          { q: 'Les dendrites reçoivent le message.', vrai: true, explication: 'Les dendrites **reçoivent**, l’axone **transporte**.' },
+          { q: 'Deux neurones se touchent.', vrai: false, explication: 'Entre les deux : un petit espace, la **synapse**.' }
+        ] },
+        glisser(SYNAPSE, 'Légende la synapse : glisse chaque nom dans sa case.', 'Deux neurones et la synapse entre eux, sans les noms : cinq cases vides',
+          { petit: true, explication: 'Le **neurone 1** libère des **neurotransmetteurs** dans la **synapse**. Ils se fixent sur les **récepteurs** du **neurone 2**.' }),
+        { type: 'qcm', q: 'Dans la **synapse**, le message est…', choix: ['chimique', 'électrique'], bon: 0, fixe: true, grille: true,
+          explication: '**Électrique** le long du neurone, **chimique** dans la synapse : ce sont les **neurotransmetteurs**.' },
+        { type: 'qcm', q: '📄 **Document** : le THC du cannabis ressemble au neurotransmetteur. Il se fixe sur les **récepteurs** du neurone 2. Pourquoi une personne qui a fumé réagit-elle **moins vite** ?',
+          visuel: { img: 'img/synapse-drogue.webp', alt: 'Avec une drogue : des molécules de drogue sur les récepteurs du neurone 2', clair: true },
+          choix: ['Le message passe mal dans les synapses.', 'Ses muscles sont plus forts.', 'Ses yeux ne voient plus.'], bon: 0,
+          explication: 'La drogue perturbe la **synapse** : le message passe mal, le **temps de réaction augmente**.' }
+      ] },
+
+    /* ---------------------------------------------------------------- 5 : ex. 7, 10, 11 */
+    { nom: 'Protéger mon système nerveux', ic: '🛡️', accroche: 'Drogues, écrans, sommeil.',
+      lecon: [
+        { titre: 'L’envie de recommencer', visuel: { img: 'img/boucle-corrige.webp', alt: 'La boucle : vidéo drôle, circuit de la récompense, plaisir, dopamine, envie de recommencer, faire défiler', clair: true },
+          texte: 'Drogues, **réseaux sociaux**, **jeux vidéo** activent le **circuit de la récompense** : **dopamine**, plaisir, envie de recommencer.\nÇa peut mener à une **addiction**.' },
+        { titre: 'Le sommeil', visuel: { svg: SOMMEIL_JEUNES, alt: 'Les jeunes dorment 7 h 17 en semaine ; ils ont besoin de 9 h', clair: true },
+          texte: 'Sans assez de sommeil : moins d’**attention**, moins de **mémoire**.\nJe dors **8 à 10 h**, pas d’écran au lit.' }
+      ],
+      jeux: [
+        { type: 'tri', consigne: 'Ça abîme ou ça protège mon système nerveux ?',
+          bacs: [{ nom: 'Abîme', ic: '⚠️', couleur: ABIME }, { nom: 'Protège', ic: '🛡️', couleur: PROTEGE }],
+          cartes: [
+            { txt: 'Fumer du cannabis', ic: '🌿', bac: 0, pourquoi: 'Le cannabis perturbe les **synapses**.' },
+            { txt: 'Poser le téléphone hors de la chambre', ic: '📵', bac: 1, pourquoi: 'Je m’endors plus tôt : je dors assez.' },
+            { txt: 'Porter un casque à trottinette', ic: '⛑️', bac: 1, pourquoi: 'Le casque protège le **cerveau** en cas de chute.' },
+            { txt: 'Jouer en ligne jusqu’à 2 h du matin', ic: '🎮', bac: 0, pourquoi: 'Je dors trop peu : attention et mémoire baissent.' },
+            { txt: 'Boire de l’alcool', ic: '🍺', bac: 0, pourquoi: 'L’alcool perturbe les **synapses** : on réagit **moins vite**.' },
+            { txt: 'Couper les notifications le soir', ic: '🔕', bac: 1, pourquoi: 'Moins d’envie de regarder : je dors mieux.' },
+            { txt: 'Dormir 9 heures', ic: '😴', bac: 1, pourquoi: 'Un adolescent a besoin d’environ **9 h** de sommeil.' }
+          ] },
+        { type: 'qcm', q: 'Lis le graphique. Après **2 verres** d’alcool, le temps de réaction…', visuel: { svg: ALCOOL, alt: 'Temps de réaction : 1 s sans alcool, 1,5 s après 2 verres', clair: true },
+          choix: ['passe de 1 s à 1,5 s : il augmente', 'passe de 1,5 s à 1 s : il diminue', 'ne change pas'], bon: 0,
+          explication: 'La barre monte : de **1 s** à **1,5 s**. On réagit **moins vite** : la voiture roule plus longtemps avant de freiner.' },
+        { type: 'glisser', consigne: 'Je fais défiler des vidéos. Complète la boucle : glisse chaque mot dans sa case.',
+          visuel: { img: 'img/boucle.webp', alt: 'La boucle de la récompense : vidéo drôle, puis cinq cases vides reliées par des flèches', clair: true },
+          cases: BOUCLE_CASES, petit: true,
+          explication: 'La vidéo active le **circuit de la récompense** : **dopamine**, **plaisir**, **envie de recommencer**… et ça tourne en boucle.' },
+        { type: 'qcm', q: 'Lis le graphique. Combien d’heures **Jade** a-t-elle dormi ?', visuel: { svg: SOMMEIL_ELEVES, alt: 'Sommeil : Noé 7 h, Jade 9 h, Sami 6 h, Lou 10 h, Adam 8 h', clair: true },
+          choix: ['9 h', '8 h', '10 h'], bon: 0, fixe: true, grille: true,
+          explication: 'Le haut de la barre de Jade est sur la ligne **9**.' },
+        { type: 'qcm', q: 'Lis le graphique. Qui a **le moins** dormi ?', visuel: { svg: SOMMEIL_ELEVES, alt: 'Sommeil : Noé 7 h, Jade 9 h, Sami 6 h, Lou 10 h, Adam 8 h', clair: true },
+          choix: ['Sami', 'Noé', 'Lou', 'Adam'], bon: 0, fixe: true, grille: true,
+          explication: 'La barre la plus **basse** : Sami, **6 h**.' },
+        { type: 'qcm', q: 'Lis le graphique. Combien d’élèves ont dormi **moins de 8 heures** ?', visuel: { svg: SOMMEIL_ELEVES, alt: 'Sommeil : Noé 7 h, Jade 9 h, Sami 6 h, Lou 10 h, Adam 8 h', clair: true },
+          choix: ['2', '3', '1'], bon: 0, fixe: true, grille: true,
+          explication: 'Noé (7 h) et Sami (6 h) : **2 élèves**. Adam a dormi 8 h tout juste : ce n’est pas moins de 8 h.' },
+        { type: 'qcm', q: 'Un adolescent a besoin de **9 heures**. Qui a **assez** dormi ?', visuel: { svg: SOMMEIL_ELEVES, alt: 'Sommeil : Noé 7 h, Jade 9 h, Sami 6 h, Lou 10 h, Adam 8 h', clair: true },
+          choix: ['Jade et Lou', 'Lou seulement', 'Adam, Jade et Lou'], bon: 0,
+          explication: 'Il faut **9 h ou plus** : Jade (9 h) et Lou (10 h).' },
+        { type: 'qcm', q: '**Yanis**, 15 ans, fait défiler des vidéos jusqu’à 1 h du matin. Puis il va au collège à vélo, sans casque. Le meilleur conseil ?',
+          choix: ['Poser son téléphone hors de la chambre, et porter un casque.', 'Boire un soda pour être bien réveillé.', 'Rouler plus vite pour ne pas être en retard.'], bon: 0,
+          explication: 'Sans écran, il **dort plus** : il est plus attentif. Le **casque** protège son **cerveau** en cas de chute.' },
+        { type: 'qcm', q: 'Peut-on devenir **dépendant** sans prendre de drogue ?',
+          choix: ['Oui : les réseaux sociaux et les jeux vidéo activent aussi le circuit de la récompense.', 'Non : seules les drogues rendent dépendant.'], bon: 0,
+          explication: 'Un comportement peut aussi libérer de la **dopamine** : c’est une **addiction** sans drogue.' }
+      ] }
+  ]
+});
+</script>
+</body>
+</html>

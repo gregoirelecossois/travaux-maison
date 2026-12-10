@@ -58,6 +58,18 @@ window.CLASSES_MAISON = ['6e', '5e', '4e', '3e'];
 
 window.TRAVAUX = [
   {
+    id: 'revision-nerveux',
+    titre: 'Réviser : le système nerveux',
+    ic: '🎯',
+    matiere: 'Sciences',
+    niveaux: [],
+    facultatif: true,
+    duree: '25 min',
+    resume: 'Avant l’évaluation : relire les 7 leçons, puis légender le cerveau, le neurone et la synapse, trier les réflexes, lire des tableaux et des graphiques.',
+    url: 'https://gregoirelecossois.github.io/travaux-maison/revision-nerveux/',
+    etapes: ['Du stimulus au muscle', 'Réflexe ou volontaire ?', 'Les parties du cerveau', 'Neurone et synapse', 'Protéger mon système nerveux']
+  },
+  {
     id: 'revision-ia',
     titre: 'Réviser : l’intelligence artificielle',
     ic: '🎯',
